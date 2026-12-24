@@ -35,10 +35,10 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 - [x] **T2.3** Manajemen Stok Real-Time (`/dashboard/stok`): `onSnapshot` kg/peti, restock (+HPP modal terakhir) via `runTransaction`, catat telur pecah/susut (`DAMAGED`), ubah harga (Admin/Owner), dan riwayat mutasi `stock_logs`.
 
 ### Tahap 3 — Kasir Kios (POS), Pemesanan Online, Kartu Kurir & Nota Digital (PDF + WA)
-- [ ] **T3.1** Menu Kasir Kios (`/dashboard/kasir`, `runTransaction` Client SDK) dengan **Preset Cepat 1-Tap** (berat `0,5/1/2/5 kg` & `1/2/5 peti`, plus tombol **Uang Pas / 50rb / 100rb / 200rb**) & *sticky bottom bar* HP/Tablet.
-- [ ] **T3.2** Etalase Pembeli & Checkout Online (`/`, `/pesan`, `/riwayat`, `runTransaction` Client SDK): dukungan **Pesan Cepat via WA** (tanpa login) di etalase, pilihan Ambil di Kios / Antar Alamat, dan pembayaran **COD** atau **Transfer Bank / QRIS Toko** (tampil info rekening + tombol **Salin No. Rek** + tombol **Kirim Bukti via WA**).
-- [ ] **T3.3** Antrean Pesanan & **Kartu Kurir Mobile-First** (`/dashboard/pesanan`): tombol **Google Maps**, **1-tap WA/Telepon Pembeli**, tombol besar **"Selesai & Terima COD"**, penyesuaian ongkir manual, dan Void transaksi khusus Admin/Owner.
-- [ ] **T3.4** Halaman Nota Digital bertoken (`/nota/[receiptId]`), Unduh PDF standar (`jsPDF`), & tombol Kirim Pesan WA (`wa.me`).
+- [x] **T3.1** Menu Kasir Kios (`/dashboard/kasir`, `runTransaction` Client SDK) dengan **Preset Cepat 1-Tap** (berat `0,5/1/2/5 kg` & `1/2/5 peti`, plus tombol **Uang Pas / 50rb / 100rb / 200rb**) & *sticky bottom bar* HP/Tablet.
+- [x] **T3.2** Etalase Pembeli & Checkout Online (`/`, `/pesan`, `/riwayat`, `runTransaction` Client SDK): dukungan **Pesan Cepat via WA** (tanpa login) di etalase, pilihan Ambil di Kios / Antar Alamat, dan pembayaran **COD** atau **Transfer Bank / QRIS Toko** (tampil info rekening + tombol **Salin No. Rek** + tombol **Kirim Bukti via WA**).
+- [x] **T3.3** Antrean Pesanan & **Kartu Kurir Mobile-First** (`/dashboard/pesanan`): tombol **Google Maps**, **1-tap WA/Telepon Pembeli**, tombol besar **"Selesai & Terima COD"**, penyesuaian ongkir manual, dan Void transaksi khusus Admin/Owner.
+- [x] **T3.4** Halaman Nota Digital bertoken (`/nota/[receiptId]`), Unduh PDF standar (`jsPDF`), & tombol Kirim Pesan WA (`wa.me`).
 
 ### Tahap 4 — Laporan Penjualan (Harian/Bulanan/Custom + CSV), Notifikasi In-App & Pengaturan Toko
 - [ ] **T4.1** Halaman Laporan Multi-Periode (`/dashboard/laporan`) membaca `sales_summaries` (**Harian, Bulanan, & Rentang Tanggal Custom** — Omzet Kios vs Online, HPP, Laba Kotor, Kerugian Susut, Laba Bersih) + **Export CSV** + tab **Log Sensitif (`audit_logs`)** terintegrasi.
@@ -46,10 +46,10 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 
 ---
 
-## Phase X: Verification Log (Tahap 0, Tahap 1 & Tahap 2)
-- [x] `pnpm test` (7 file, 31 test lulus)
+## Phase X: Verification Log (Tahap 0, Tahap 1, Tahap 2 & Tahap 3)
+- [x] `pnpm test` (9 file, 41 test lulus termasuk domain orders, RBAC, Zod schemas, dan generator PDF `jsPDF`)
 - [x] `pnpm run typecheck` (`tsc --noEmit`, 0 error)
 - [x] `pnpm run lint` (`eslint .`, 0 error)
-- [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/dashboard`, `/dashboard/stok`, `/dashboard/users`)
-- [x] Smoke test HTTP `next start` (`GET /`, `/api/health`, `/login`, `/staff/login`, `/dashboard`, `/dashboard/stok`, `/dashboard/users` -> 200)
+- [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/[receiptId]`, `/dashboard`, `/dashboard/kasir`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users`)
+- [x] Smoke test HTTP `next start` (`GET /`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/smoke-check`, `/dashboard`, `/dashboard/kasir`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users` -> 200, `emDash=False`)
 - Date: 2026-12-24

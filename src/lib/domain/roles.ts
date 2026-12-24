@@ -39,6 +39,18 @@ export function canManageUsers(role: UserRole | null | undefined): boolean {
   return isAdminOrOwnerRole(role);
 }
 
+export function canVoidTransactions(
+  role: UserRole | null | undefined,
+): boolean {
+  return isAdminOrOwnerRole(role);
+}
+
+export function canPlaceOnlineOrder(
+  role: UserRole | null | undefined,
+): boolean {
+  return role === "customer" || role === "owner" || role === "admin";
+}
+
 export function getAssignableRolesForActor(actorRole: UserRole): UserRole[] {
   if (actorRole === "owner") {
     return ["owner", "admin", "karyawan", "customer"];

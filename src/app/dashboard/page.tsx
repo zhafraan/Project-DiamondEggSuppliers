@@ -7,6 +7,8 @@ import {
   ArrowRight,
   Boxes,
   CheckCircle2,
+  ClipboardList,
+  ShoppingBag,
   Users,
 } from "lucide-react";
 import { DashboardShell } from "@/components/layout/DashboardShell";
@@ -70,13 +72,22 @@ function DashboardOverviewContent() {
           </p>
         </div>
 
-        <Link
-          href="/dashboard/stok"
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover"
-        >
-          <span>Kelola Stok Real-Time</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap gap-2.5">
+          <Link
+            href="/dashboard/kasir"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover"
+          >
+            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            <span>Buka Kasir Kios</span>
+          </Link>
+          <Link
+            href="/dashboard/pesanan"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors hover:bg-surface-subtle"
+          >
+            <ClipboardList className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Antrean Pesanan</span>
+          </Link>
+        </div>
       </section>
 
       <section
@@ -169,6 +180,51 @@ function DashboardOverviewContent() {
 
       <section aria-label="Akses cepat modul aktif" className="grid gap-4 md:grid-cols-2">
         <Link
+          href="/dashboard/kasir"
+          className="group flex flex-col justify-between rounded-[20px] border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-surface-subtle/35"
+        >
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-primary text-canvas">
+              <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 font-display text-xl font-bold text-ink">
+              Menu Kasir Kios (POS 1-Tap)
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+              Catat penjualan eceran kg atau grosir peti dengan preset cepat,
+              kalkulator kembalian tunai, dan terbitkan nota PDF atau WhatsApp.
+            </p>
+          </div>
+          <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+            <span>Buka Kasir Kios</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </Link>
+
+        <Link
+          href="/dashboard/pesanan"
+          className="group flex flex-col justify-between rounded-[20px] border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-surface-subtle/35"
+        >
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-deep-dark text-canvas">
+              <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 font-display text-xl font-bold text-ink">
+              Antrean Pesanan &amp; Kartu Kurir
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+              Kelola pesanan online, buka Google Maps, hubungi pembeli 1-tap,
+              terima COD di lapangan, ubah ongkir manual, dan Void khusus Admin
+              atau Owner.
+            </p>
+          </div>
+          <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+            <span>Buka Antrean Pesanan</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </Link>
+
+        <Link
           href="/dashboard/stok"
           className="group flex flex-col justify-between rounded-[20px] border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-surface-subtle/35"
         >
@@ -222,12 +278,12 @@ function DashboardOverviewContent() {
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-ink-muted">
               <li>
-                Dapat mencatat stok masuk (+ harga modal terakhir) dan telur
-                pecah/susut.
+                Dapat menjalankan Kasir Kios, memproses pesanan &amp; COD
+                lapangan, serta mencatat stok masuk (+ HPP) dan telur pecah.
               </li>
               <li>
-                Tidak dapat mengubah harga jual, melakukan penyesuaian opname,
-                atau mengelola akun pengguna.
+                Tidak dapat mengubah harga jual, melakukan Void transaksi,
+                opname stok manual, atau mengelola akun pengguna.
               </li>
             </ul>
           </div>
@@ -236,39 +292,30 @@ function DashboardOverviewContent() {
 
       <section className="rounded-[20px] border border-border bg-surface p-6">
         <h2 className="font-display text-lg font-bold text-ink">
-          Modul Tahap Berikutnya
+          Modul Tahap Berikutnya (Tahap 4)
         </h2>
         <p className="mt-1 text-sm text-ink-muted">
-          Menu berikut sedang dijadwalkan pada Tahap 3 dan Tahap 4 sesuai peta
-          pengembangan:
+          Menu berikut dijadwalkan pada tahap akhir sesuai peta pengembangan:
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-[12px] bg-canvas p-4">
-            <p className="text-xs font-semibold text-primary">Tahap 3</p>
+            <p className="text-xs font-semibold text-primary">Tahap 4</p>
             <p className="mt-1 text-sm font-semibold text-ink">
-              Kasir Kios (POS) 1-Tap
+              Laporan Omzet, HPP, Susut &amp; Laba + Export CSV
             </p>
             <p className="mt-1 text-xs text-ink-muted">
-              Preset berat kg/peti, kalkulator tunai, dan nota PDF + WhatsApp.
-            </p>
-          </div>
-          <div className="rounded-[12px] bg-canvas p-4">
-            <p className="text-xs font-semibold text-primary">Tahap 3</p>
-            <p className="mt-1 text-sm font-semibold text-ink">
-              Antrean Pesanan &amp; Kartu Kurir
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Google Maps, 1-tap WA/Telepon, dan tombol Selesai &amp; Terima COD.
+              Periode harian, bulanan, dan rentang tanggal custom terintegrasi
+              dengan tab Log Sensitif (audit_logs).
             </p>
           </div>
           <div className="rounded-[12px] bg-canvas p-4">
             <p className="text-xs font-semibold text-primary">Tahap 4</p>
             <p className="mt-1 text-sm font-semibold text-ink">
-              Laporan Omzet &amp; Laba + CSV
+              Notifikasi In-App &amp; Pengaturan Rekening/QRIS Toko
             </p>
             <p className="mt-1 text-xs text-ink-muted">
-              Laporan harian, bulanan, custom, tab log sensitif, dan notifikasi
-              in-app.
+              Lonceng notifikasi real-time (suara alert) serta form pengaturan
+              ongkir, nomor rekening, dan QRIS toko.
             </p>
           </div>
         </div>

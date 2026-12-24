@@ -135,7 +135,9 @@ service cloud.firestore {
     }
 
     // Pesanan: pembeli melihat & membuat pesanan online miliknya sendiri;
-    // Karyawan hanya boleh update status pemenuhan/pembayaran (tidak boleh edit nominal/item atau void);
+    // Karyawan hanya boleh update status pemenuhan/pembayaran pada pesanan aktif
+    // (atau ubah ongkir manual sebelum lunas/kirim jika allowManualDeliveryFee aktif),
+    // dilarang edit transaksi selesai/void;
     // Admin/Owner berwenang penuh termasuk Void & penyesuaian ongkir manual.
     match /orders/{orderId} {
       allow read: if isSignedIn() && (
@@ -158,14 +160,37 @@ service cloud.firestore {
       allow update: if isAdminOrOwner()
         || (
           isKaryawan()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'orderStatus',
-            'paymentStatus',
-            'receiptId',
-            'updatedAt'
-          ])
-          && request.resource.data.paymentStatus != 'voided'
-          && request.resource.data.orderStatus != 'cancelled'
+          && resource.data.orderStatus != 'completed'
+          && resource.data.orderStatus != 'cancelled'
+          && resource.data.paymentStatus != 'voided'
+          && (
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'orderStatus',
+                'paymentStatus',
+                'receiptId',
+                'updatedAt'
+              ])
+              && request.resource.data.paymentStatus != 'voided'
+              && request.resource.data.orderStatus != 'cancelled'
+            )
+            || (
+              resource.data.channel == 'online'
+              && resource.data.deliveryMethod == 'delivery'
+              && resource.data.paymentStatus == 'pending'
+              && resource.data.orderStatus in ['confirmed', 'processing', 'ready']
+              && exists(/databases/$(database)/documents/settings/store_config)
+              && get(/databases/$(database)/documents/settings/store_config).data.allowManualDeliveryFee == true
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'deliveryFee',
+                'totalAmount',
+                'updatedAt'
+              ])
+              && request.resource.data.deliveryFee is number
+              && request.resource.data.deliveryFee >= 0
+              && request.resource.data.totalAmount == resource.data.subtotalAmount + request.resource.data.deliveryFee
+            )
+          )
         );
       allow delete: if false;
     }
@@ -183,12 +208,28 @@ service cloud.firestore {
       allow update: if isAdminOrOwner()
         || (
           isKaryawan()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'sentToCustomer',
-            'sentAt',
-            'paymentStatus'
-          ])
-          && request.resource.data.paymentStatus != 'voided'
+          && resource.data.paymentStatus != 'voided'
+          && (
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'sentToCustomer',
+                'sentAt',
+                'paymentStatus'
+              ])
+              && request.resource.data.paymentStatus != 'voided'
+            )
+            || (
+              resource.data.paymentStatus == 'pending'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'deliveryFee',
+                'totalAmount'
+              ])
+              && request.resource.data.deliveryFee is number
+              && request.resource.data.deliveryFee >= 0
+              && request.resource.data.totalAmount is number
+              && request.resource.data.totalAmount >= 0
+            )
+          )
         );
       allow delete: if false;
     }

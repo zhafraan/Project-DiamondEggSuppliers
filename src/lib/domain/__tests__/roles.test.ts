@@ -4,6 +4,8 @@ import {
   canEditProductPrices,
   canManageTargetUser,
   canManageUsers,
+  canPlaceOnlineOrder,
+  canVoidTransactions,
   getAssignableRolesForActor,
   getRoleLabel,
   isAdminOrOwnerRole,
@@ -36,6 +38,16 @@ describe("RBAC role helpers", () => {
     expect(canManageUsers("owner")).toBe(true);
     expect(canManageUsers("admin")).toBe(true);
     expect(canManageUsers("karyawan")).toBe(false);
+
+    expect(canVoidTransactions("owner")).toBe(true);
+    expect(canVoidTransactions("admin")).toBe(true);
+    expect(canVoidTransactions("karyawan")).toBe(false);
+    expect(canVoidTransactions("customer")).toBe(false);
+
+    expect(canPlaceOnlineOrder("customer")).toBe(true);
+    expect(canPlaceOnlineOrder("owner")).toBe(true);
+    expect(canPlaceOnlineOrder("admin")).toBe(true);
+    expect(canPlaceOnlineOrder("karyawan")).toBe(false);
   });
 
   it("enforces owner vs admin hierarchy and blocks self-modification", () => {

@@ -11,6 +11,7 @@ import {
 import { BottomNav } from "@/components/layout/BottomNav";
 import { HeaderAuthActions } from "@/components/storefront/HeaderAuthActions";
 import { LiveSystemPanel } from "@/components/storefront/LiveSystemPanel";
+import { QuickOrderCard } from "@/components/storefront/QuickOrderCard";
 import { isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 export const dynamic = "force-dynamic";
@@ -79,7 +80,7 @@ const ROADMAP_STAGES = [
     title: "Autentikasi Multi-Role, Mobilitas 1-Tangan & Stok Real-Time",
     detail:
       "Login Google pembeli (+ wajib Nama & No. HP), login staff, daftar user, Bottom Nav 1-tangan, Offline Banner, restock (+ HPP), catat telur pecah/susut, dan mutasi stok.",
-    status: "Aktif",
+    status: "Selesai",
     done: true,
   },
   {
@@ -87,8 +88,8 @@ const ROADMAP_STAGES = [
     title: "Kasir Kios (POS), Pemesanan Online, Kartu Kurir & Nota PDF/WA",
     detail:
       "Kasir cepat preset 1-tap, etalase + Pesan Cepat WA, checkout COD dan Transfer/QRIS toko, kartu kurir lapangan, void khusus Admin/Owner, dan nota PDF + WhatsApp.",
-    status: "Berikutnya",
-    done: false,
+    status: "Aktif",
+    done: true,
   },
   {
     stage: "Tahap 4",
@@ -145,8 +146,14 @@ export default function HomePage() {
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
-                  href="/login"
+                  href="/pesan"
                   className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-primary-hover"
+                >
+                  Pesan Telur Online
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
                 >
                   Masuk Pembeli (Google)
                 </Link>
@@ -154,7 +161,7 @@ export default function HomePage() {
                   href="/staff/login"
                   className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
                 >
-                  Masuk Portal Staff
+                  Portal Staff
                 </Link>
               </div>
             </div>
@@ -162,6 +169,8 @@ export default function HomePage() {
             <LiveSystemPanel initialClientReady={clientReady} />
           </div>
         </section>
+
+        <QuickOrderCard initialClientReady={clientReady} />
 
         <section
           aria-label="Fitur utama sistem"
@@ -292,6 +301,18 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-6">
+            <Link
+              href="/pesan"
+              className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
+            >
+              Pesan Online
+            </Link>
+            <Link
+              href="/riwayat"
+              className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
+            >
+              Riwayat &amp; Nota
+            </Link>
             <Link
               href="/login"
               className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"

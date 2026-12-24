@@ -101,3 +101,137 @@ export const updateProductPricingSchema = z.object({
     .min(3, "Tuliskan alasan perubahan harga atau pengaturan stok.")
     .max(200, "Alasan maksimal 200 karakter."),
 });
+
+export const posPaymentMethodSchema = z.enum([
+  "cash",
+  "transfer",
+  "qris_store",
+]);
+
+export const onlinePaymentMethodSchema = z.enum([
+  "cod",
+  "transfer",
+  "qris_store",
+]);
+
+export const onlineDeliveryMethodSchema = z.enum(["pickup", "delivery"]);
+
+export const posCheckoutSchema = z
+  .object({
+    unitType: unitTypeSchema,
+    quantity: z.number().finite("Jumlah pembelian tidak valid."),
+    paymentMethod: posPaymentMethodSchema,
+    cashReceived: z
+      .number()
+      .finite("Nominal uang diterima tidak valid.")
+      .min(0, "Nominal uang diterima tidak boleh negatif.")
+      .optional(),
+    customerName: z
+      .string()
+      .trim()
+      .max(80, "Nama pelanggan maksimal 80 karakter.")
+      .optional(),
+    customerPhone: z.string().trim().optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.unitType === "kg") {
+      if (val.quantity < MIN_KG_PURCHASE) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["quantity"],
+          message: `Minimal pembelian eceran adalah ${MIN_KG_PURCHASE} kg.`,
+        });
+      }
+    } else if (!Number.isInteger(val.quantity) || val.quantity < 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["quantity"],
+        message: "Minimal pembelian grosir adalah 1 peti (bilangan bulat).",
+      });
+    }
+
+    if (
+      val.customerPhone &&
+      val.customerPhone.length > 0 &&
+      !isValidIndonesianPhone(val.customerPhone)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["customerPhone"],
+        message: "Format nomor HP pelanggan tidak valid (contoh: 081234567890).",
+      });
+    }
+  });
+
+export const onlineOrderSchema = z
+  .object({
+    unitType: unitTypeSchema,
+    quantity: z.number().finite("Jumlah pesanan tidak valid."),
+    deliveryMethod: onlineDeliveryMethodSchema,
+    paymentMethod: onlinePaymentMethodSchema,
+    customerName: z
+      .string()
+      .trim()
+      .min(2, "Nama pemesan minimal 2 karakter.")
+      .max(80, "Nama pemesan maksimal 80 karakter."),
+    customerPhone: indonesianPhoneSchema,
+    address: z.string().trim().max(250, "Alamat maksimal 250 karakter.").optional(),
+    landmark: z.string().trim().max(120, "Patokan maksimal 120 karakter.").optional(),
+    notes: z.string().trim().max(200, "Catatan maksimal 200 karakter.").optional(),
+    recipientPhone: z.string().trim().optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.unitType === "kg") {
+      if (val.quantity < MIN_KG_PURCHASE) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["quantity"],
+          message: `Minimal pembelian eceran adalah ${MIN_KG_PURCHASE} kg.`,
+        });
+      }
+    } else if (!Number.isInteger(val.quantity) || val.quantity < 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["quantity"],
+        message: "Minimal pembelian grosir adalah 1 peti (bilangan bulat).",
+      });
+    }
+
+    if (val.deliveryMethod === "delivery") {
+      if (!val.address || val.address.trim().length < 5) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["address"],
+          message: "Alamat lengkap pengantaran wajib diisi (minimal 5 karakter).",
+        });
+      }
+      const targetPhone = val.recipientPhone?.trim() || val.customerPhone;
+      if (!isValidIndonesianPhone(targetPhone)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["recipientPhone"],
+          message: "Format nomor HP penerima tidak valid.",
+        });
+      }
+    }
+  });
+
+export const adjustDeliveryFeeSchema = z.object({
+  deliveryFee: z
+    .number()
+    .finite("Ongkos kirim tidak valid.")
+    .min(0, "Ongkos kirim tidak boleh negatif."),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Alasan perubahan ongkos kirim wajib diisi (minimal 3 karakter).")
+    .max(200, "Alasan maksimal 200 karakter."),
+});
+
+export const voidOrderSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Alasan Void/pembatalan wajib diisi (minimal 5 karakter).")
+    .max(250, "Alasan maksimal 250 karakter."),
+});
