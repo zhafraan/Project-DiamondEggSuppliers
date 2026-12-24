@@ -1,0 +1,249 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasUserDoc() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isOwner() {
+      return hasUserDoc()
+        && getUserData().isActive == true
+        && getUserData().role == 'owner';
+    }
+
+    function isAdmin() {
+      return hasUserDoc()
+        && getUserData().isActive == true
+        && getUserData().role == 'admin';
+    }
+
+    function isAdminOrOwner() {
+      return isOwner() || isAdmin();
+    }
+
+    function isKaryawan() {
+      return hasUserDoc()
+        && getUserData().isActive == true
+        && getUserData().role == 'karyawan';
+    }
+
+    function isActiveStaff() {
+      return isOwner() || isAdmin() || isKaryawan();
+    }
+
+    // Produk utama: baca publik untuk etalase real-time
+    // Tulis: Admin/Owner penuh; Karyawan hanya stok & HPP (dilarang ubah harga);
+    // Pembeli login hanya boleh mengurangi stok saat checkout atomik.
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdminOrOwner();
+      allow update: if (
+          isAdminOrOwner()
+          && request.resource.data.stockInKg >= 0
+          && request.resource.data.reservedStockKg >= 0
+          && request.resource.data.pricePerKg >= 0
+          && request.resource.data.pricePerCrate >= 0
+        )
+        || (
+          isKaryawan()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'stockInKg',
+            'reservedStockKg',
+            'latestCostPerKg',
+            'updatedAt'
+          ])
+          && request.resource.data.stockInKg >= 0
+          && request.resource.data.reservedStockKg >= 0
+        )
+        || (
+          isSignedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'stockInKg',
+            'reservedStockKg',
+            'updatedAt'
+          ])
+          && request.resource.data.stockInKg >= 0
+          && request.resource.data.stockInKg <= resource.data.stockInKg
+          && request.resource.data.reservedStockKg >= 0
+        );
+      allow delete: if false;
+    }
+
+    // Pengaturan toko: store_config dapat dibaca publik, hanya Admin/Owner yang bisa mengubah
+    match /settings/{settingId} {
+      allow read: if settingId == 'store_config' || isActiveStaff();
+      allow create, update: if isAdminOrOwner();
+      allow delete: if false;
+    }
+
+    // Profil user: baca oleh diri sendiri atau staff aktif
+    // Customer hanya boleh membuat profilnya sendiri dengan role='customer' & tidak bisa eskalasi role
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isActiveStaff());
+      allow create: if (
+          isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.role == 'customer'
+          && request.resource.data.isActive == true
+        )
+        || isOwner()
+        || (
+          isAdmin()
+          && request.resource.data.role in ['karyawan', 'customer']
+        );
+      allow update: if (
+          isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.isActive == resource.data.isActive
+        )
+        || isOwner()
+        || (
+          isAdmin()
+          && resource.data.role in ['karyawan', 'customer']
+          && request.resource.data.role in ['karyawan', 'customer']
+        );
+      allow delete: if false;
+    }
+
+    // Pesanan: pembeli melihat & membuat pesanan online miliknya sendiri;
+    // Karyawan hanya boleh update status pemenuhan/pembayaran (tidak boleh edit nominal/item atau void);
+    // Admin/Owner berwenang penuh termasuk Void & penyesuaian ongkir manual.
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid || isActiveStaff()
+      );
+      allow create: if (
+          isActiveStaff()
+          && request.resource.data.totalWeightKg > 0
+          && request.resource.data.totalAmount >= 0
+        )
+        || (
+          isSignedIn()
+          && request.resource.data.channel == 'online'
+          && request.resource.data.customerId == request.auth.uid
+          && request.resource.data.paymentStatus == 'pending'
+          && request.resource.data.orderStatus in ['confirmed', 'waiting_payment']
+          && request.resource.data.totalWeightKg > 0
+          && request.resource.data.totalAmount >= 0
+        );
+      allow update: if isAdminOrOwner()
+        || (
+          isKaryawan()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'orderStatus',
+            'paymentStatus',
+            'receiptId',
+            'updatedAt'
+          ])
+          && request.resource.data.paymentStatus != 'voided'
+          && request.resource.data.orderStatus != 'cancelled'
+        );
+      allow delete: if false;
+    }
+
+    // Nota digital:
+    // - get tunggal diizinkan agar tautan WA /nota/[id]?token=... bisa dibuka pembeli (validasi accessToken di aplikasi)
+    // - list dikunci hanya untuk pemilik nota atau staff aktif
+    match /receipts/{receiptId} {
+      allow get: if true;
+      allow list: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid || isActiveStaff()
+      );
+      allow create: if isActiveStaff()
+        || (isSignedIn() && request.resource.data.customerId == request.auth.uid);
+      allow update: if isAdminOrOwner()
+        || (
+          isKaryawan()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'sentToCustomer',
+            'sentAt',
+            'paymentStatus'
+          ])
+          && request.resource.data.paymentStatus != 'voided'
+        );
+      allow delete: if false;
+    }
+
+    // Riwayat mutasi stok (append-only / immutable):
+    // ADJUSTMENT khusus Admin/Owner; pembeli login hanya boleh membuat log OUT_SALE_ONLINE miliknya.
+    match /stock_logs/{logId} {
+      allow read: if isActiveStaff();
+      allow create: if (
+          isAdminOrOwner()
+          && request.resource.data.actorId == request.auth.uid
+        )
+        || (
+          isKaryawan()
+          && request.resource.data.actorId == request.auth.uid
+          && request.resource.data.type in ['IN', 'OUT_SALE_KIOS', 'OUT_SALE_ONLINE', 'DAMAGED']
+        )
+        || (
+          isSignedIn()
+          && request.resource.data.actorId == request.auth.uid
+          && request.resource.data.type == 'OUT_SALE_ONLINE'
+          && request.resource.data.changeKg < 0
+        );
+      allow update, delete: if false;
+    }
+
+    // Rekap omzet, HPP, laba & susut: hanya Owner & Admin yang boleh membaca;
+    // staff aktif dapat memperbarui rekap saat mencatat penjualan/susut.
+    match /sales_summaries/{summaryId} {
+      allow read: if isAdminOrOwner();
+      allow create, update: if isActiveStaff();
+      allow delete: if false;
+    }
+
+    // Audit log (append-only / immutable): hanya Owner & Admin yang boleh membaca
+    match /audit_logs/{auditId} {
+      allow read: if isAdminOrOwner();
+      allow create: if isActiveStaff()
+        && request.resource.data.actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Notifikasi in-app: penerima atau role staff terkait boleh baca & tandai dibaca
+    match /notifications/{notifId} {
+      allow read: if isSignedIn() && (
+        resource.data.recipientId == request.auth.uid
+        || (isActiveStaff() && resource.data.recipientRole == getUserData().role)
+        || (isActiveStaff() && resource.data.recipientRole == 'staff')
+      );
+      allow create: if isSignedIn();
+      allow update: if isSignedIn()
+        && (
+          resource.data.recipientId == request.auth.uid
+          || (isActiveStaff() && resource.data.recipientRole == getUserData().role)
+          || (isActiveStaff() && resource.data.recipientRole == 'staff')
+        )
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
+        && request.resource.data.isRead == true;
+      allow delete: if false;
+    }
+
+    // Reservasi soft-reserve (Tahap 5)
+    match /stock_reservations/{reservationId} {
+      allow read: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid || isActiveStaff()
+      );
+      allow create, update: if isActiveStaff();
+      allow delete: if false;
+    }
+
+    // Default deny untuk koleksi lain yang tidak terdaftar
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

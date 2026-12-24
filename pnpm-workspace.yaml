@@ -1,0 +1,6 @@
+allowBuilds:
+  "@firebase/util": false
+  core-js: false
+  protobufjs: false
+minimumReleaseAgeExclude:
+  - lucide-react@1.95.0
