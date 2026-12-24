@@ -6,9 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   Boxes,
+  ClipboardList,
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  ShoppingBag,
   Users,
 } from "lucide-react";
 import { RoleGuard } from "@/components/auth/RoleGuard";
@@ -37,6 +39,20 @@ export function DashboardShell({
       label: "Ringkasan",
       icon: LayoutDashboard,
       exact: true,
+      visible: true,
+    },
+    {
+      href: "/dashboard/kasir",
+      label: "Kasir Kios",
+      icon: ShoppingBag,
+      exact: false,
+      visible: true,
+    },
+    {
+      href: "/dashboard/pesanan",
+      label: "Pesanan & Kurir",
+      icon: ClipboardList,
+      exact: false,
       visible: true,
     },
     {

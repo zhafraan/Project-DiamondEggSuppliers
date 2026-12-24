@@ -19,12 +19,18 @@ export function HeaderAuthActions() {
 
   if (profile && isStaffRole(profile.role) && profile.isActive) {
     return (
-      <nav aria-label="Navigasi utama" className="hidden items-center gap-3 md:flex">
+      <nav aria-label="Navigasi utama" className="hidden items-center gap-2.5 md:flex">
         <Link
-          href="/dashboard/stok"
-          className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
+          href="/dashboard/kasir"
+          className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
         >
-          Stok Real-Time
+          Kasir Kios
+        </Link>
+        <Link
+          href="/dashboard/pesanan"
+          className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
+        >
+          Pesanan
         </Link>
         <Link
           href="/dashboard"
@@ -38,12 +44,18 @@ export function HeaderAuthActions() {
 
   if (profile && profile.role === "customer") {
     return (
-      <nav aria-label="Navigasi utama" className="hidden items-center gap-3 md:flex">
+      <nav aria-label="Navigasi utama" className="hidden items-center gap-2.5 md:flex">
         <Link
-          href="/staff/login"
-          className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
+          href="/pesan"
+          className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
         >
-          Portal Staff
+          Pesan Online
+        </Link>
+        <Link
+          href="/riwayat"
+          className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
+        >
+          Riwayat &amp; Nota
         </Link>
         <Link
           href="/login"
@@ -56,10 +68,16 @@ export function HeaderAuthActions() {
   }
 
   return (
-    <nav aria-label="Navigasi utama" className="hidden items-center gap-3 md:flex">
+    <nav aria-label="Navigasi utama" className="hidden items-center gap-2.5 md:flex">
+      <Link
+        href="/pesan"
+        className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
+      >
+        Pesan Online
+      </Link>
       <Link
         href="/staff/login"
-        className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
+        className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
       >
         Login Staff
       </Link>

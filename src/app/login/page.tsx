@@ -408,10 +408,16 @@ export default function CustomerLoginPage() {
 
                 <div className="flex flex-wrap gap-3">
                   <Link
-                    href="/"
+                    href="/pesan"
                     className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
                   >
-                    Lihat Etalase Stok
+                    Pesan Telur Online
+                  </Link>
+                  <Link
+                    href="/riwayat"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
+                  >
+                    Riwayat &amp; Nota
                   </Link>
                   <button
                     type="button"

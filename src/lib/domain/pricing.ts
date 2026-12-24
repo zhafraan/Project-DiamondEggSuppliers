@@ -39,7 +39,8 @@ export function calculateItemSubtotal({
   const weightKg = convertToKg(unitType, quantity, crateWeightKg);
   const unitPrice =
     unitType === "crate" ? Math.round(pricePerCrate) : Math.round(pricePerKg);
-  const subtotal = Math.round(quantity * unitPrice);
+  const effectiveQuantity = unitType === "kg" ? weightKg : quantity;
+  const subtotal = Math.round(effectiveQuantity * unitPrice);
   const cogs = Math.round(weightKg * costPerKg);
   const grossProfit = subtotal - cogs;
 

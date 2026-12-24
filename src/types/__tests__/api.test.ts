@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustDeliveryFeeSchema,
   completeCustomerProfileSchema,
   damagedStockInputSchema,
+  onlineOrderSchema,
+  posCheckoutSchema,
   restockInputSchema,
   staffLoginSchema,
   stockAdjustmentInputSchema,
   updateProductPricingSchema,
+  voidOrderSchema,
 } from "../api";
 
 describe("Tahap 2 Zod schemas", () => {
@@ -99,5 +103,84 @@ describe("Tahap 2 Zod schemas", () => {
         reason: "Penyesuaian harga kandang harian",
       }).success,
     ).toBe(true);
+  });
+
+  it("validates POS checkout, online order, delivery fee adjustment, and void schemas", () => {
+    expect(
+      posCheckoutSchema.safeParse({
+        unitType: "kg",
+        quantity: 0.5,
+        paymentMethod: "cash",
+        cashReceived: 20000,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      posCheckoutSchema.safeParse({
+        unitType: "kg",
+        quantity: 0.25,
+        paymentMethod: "cash",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      posCheckoutSchema.safeParse({
+        unitType: "crate",
+        quantity: 1.5,
+        paymentMethod: "transfer",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      onlineOrderSchema.safeParse({
+        unitType: "crate",
+        quantity: 2,
+        deliveryMethod: "delivery",
+        paymentMethod: "cod",
+        customerName: "Siti Aminah",
+        customerPhone: "081234567890",
+        address: "Jl. Melati No. 12 RT 02 RW 04",
+        landmark: "Sebelah Apotek",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      onlineOrderSchema.safeParse({
+        unitType: "kg",
+        quantity: 2,
+        deliveryMethod: "delivery",
+        paymentMethod: "transfer",
+        customerName: "Siti Aminah",
+        customerPhone: "081234567890",
+        address: "Jl.",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      onlineOrderSchema.safeParse({
+        unitType: "kg",
+        quantity: 1,
+        deliveryMethod: "pickup",
+        paymentMethod: "qris_store",
+        customerName: "Andi",
+        customerPhone: "081234567890",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      adjustDeliveryFeeSchema.safeParse({
+        deliveryFee: 15000,
+        reason: "Jarak antar luar kecamatan",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      voidOrderSchema.safeParse({
+        reason: "Pembeli membatalkan sebelum barang dikirim",
+      }).success,
+    ).toBe(true);
+
+    expect(voidOrderSchema.safeParse({ reason: "batal" }).success).toBe(true);
+    expect(voidOrderSchema.safeParse({ reason: "no" }).success).toBe(false);
   });
 });

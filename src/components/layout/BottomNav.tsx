@@ -4,10 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Boxes,
+  ClipboardList,
   Home,
   LayoutDashboard,
   LogIn,
+  ReceiptText,
   ShieldCheck,
+  ShoppingBag,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -40,6 +43,16 @@ export function BottomNav({ variant }: BottomNavProps) {
         matchExact: true,
       },
       {
+        href: "/dashboard/kasir",
+        label: "Kasir",
+        icon: ShoppingBag,
+      },
+      {
+        href: "/dashboard/pesanan",
+        label: "Pesanan",
+        icon: ClipboardList,
+      },
+      {
         href: "/dashboard/stok",
         label: "Stok",
         icon: Boxes,
@@ -53,13 +66,6 @@ export function BottomNav({ variant }: BottomNavProps) {
         icon: Users,
       });
     }
-
-    items.push({
-      href: "/",
-      label: "Etalase",
-      icon: Home,
-      matchExact: true,
-    });
   } else if (profile && isStaffRole(profile.role) && profile.isActive) {
     items = [
       {
@@ -69,15 +75,44 @@ export function BottomNav({ variant }: BottomNavProps) {
         matchExact: true,
       },
       {
+        href: "/dashboard/kasir",
+        label: "Kasir",
+        icon: ShoppingBag,
+      },
+      {
+        href: "/dashboard/pesanan",
+        label: "Pesanan",
+        icon: ClipboardList,
+      },
+      {
         href: "/dashboard",
         label: "Dashboard",
         icon: LayoutDashboard,
         matchExact: true,
       },
+    ];
+  } else if (profile && profile.role === "customer" && profile.isActive) {
+    items = [
       {
-        href: "/dashboard/stok",
-        label: "Stok",
-        icon: Boxes,
+        href: "/",
+        label: "Etalase",
+        icon: Home,
+        matchExact: true,
+      },
+      {
+        href: "/pesan",
+        label: "Pesan",
+        icon: ShoppingBag,
+      },
+      {
+        href: "/riwayat",
+        label: "Riwayat",
+        icon: ReceiptText,
+      },
+      {
+        href: "/login",
+        label: "Akun",
+        icon: UserCheck,
       },
     ];
   } else {
@@ -89,9 +124,14 @@ export function BottomNav({ variant }: BottomNavProps) {
         matchExact: true,
       },
       {
+        href: "/pesan",
+        label: "Pesan",
+        icon: ShoppingBag,
+      },
+      {
         href: "/login",
-        label: profile ? "Akun Saya" : "Pembeli",
-        icon: profile ? UserCheck : LogIn,
+        label: "Pembeli",
+        icon: LogIn,
       },
       {
         href: "/staff/login",
@@ -107,7 +147,7 @@ export function BottomNav({ variant }: BottomNavProps) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul
-        className="mx-auto grid max-w-[640px] gap-1 px-2 py-1.5"
+        className="mx-auto grid max-w-[640px] gap-1 px-1.5 py-1.5"
         style={{
           gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`,
         }}
@@ -123,7 +163,7 @@ export function BottomNav({ variant }: BottomNavProps) {
               <Link
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[8px] px-2 py-1.5 text-xs transition-colors ${
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[8px] px-1.5 py-1.5 text-[11px] transition-colors ${
                   isActive
                     ? "bg-surface-subtle font-semibold text-primary"
                     : "font-medium text-ink-muted hover:bg-canvas hover:text-ink"
