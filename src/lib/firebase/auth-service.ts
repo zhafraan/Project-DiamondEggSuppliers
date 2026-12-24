@@ -1,0 +1,233 @@
+import {
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  type AuthError,
+} from "firebase/auth";
+import {
+  doc,
+  getDoc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  type Unsubscribe,
+} from "firebase/firestore";
+import { normalizeIndonesianPhone } from "@/lib/domain/phone";
+import { isStaffRole } from "@/lib/domain/roles";
+import { completeCustomerProfileSchema, staffLoginSchema } from "@/types/api";
+import type { UserProfile, UserRole } from "@/types/domain";
+import {
+  getFirebaseAuth,
+  getFirebaseDb,
+  getGoogleAuthProvider,
+  toIsoDateString,
+} from "./client";
+
+function parseUserProfile(
+  id: string,
+  data: Record<string, unknown>,
+): UserProfile {
+  const rawRole = String(data.role ?? "customer");
+  const role: UserRole =
+    rawRole === "owner" ||
+    rawRole === "admin" ||
+    rawRole === "karyawan" ||
+    rawRole === "customer"
+      ? rawRole
+      : "customer";
+
+  const phone = typeof data.phone === "string" ? data.phone : "";
+  const phoneCompleted =
+    typeof data.phoneCompleted === "boolean"
+      ? data.phoneCompleted
+      : phone.trim().length > 0;
+
+  return {
+    id,
+    name: typeof data.name === "string" ? data.name : "",
+    phone,
+    phoneCompleted,
+    email: typeof data.email === "string" ? data.email : "",
+    authProvider: data.authProvider === "password" ? "password" : "google",
+    role,
+    isActive: data.isActive !== false,
+    createdAt: toIsoDateString(data.createdAt),
+    updatedAt: toIsoDateString(data.updatedAt),
+  };
+}
+
+export function mapFirebaseAuthError(error: unknown): string {
+  if (error instanceof Error && !("code" in error)) {
+    return error.message;
+  }
+
+  const code = (error as Partial<AuthError>)?.code ?? "";
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "Email atau kata sandi tidak sesuai. Periksa kembali akun staff Anda.";
+    case "auth/invalid-email":
+      return "Format email tidak valid.";
+    case "auth/user-disabled":
+      return "Akun ini telah dinonaktifkan di Firebase Authentication.";
+    case "auth/too-many-requests":
+      return "Terlalu banyak percobaan masuk. Tunggu beberapa saat lalu coba lagi.";
+    case "auth/network-request-failed":
+      return "Koneksi internet bermasalah. Periksa sinyal Anda lalu coba lagi.";
+    case "auth/popup-closed-by-user":
+      return "Jendela login Google ditutup sebelum selesai. Klik tombol untuk mencoba lagi.";
+    case "auth/popup-blocked":
+      return "Popup login Google diblokir browser. Izinkan popup untuk situs ini.";
+    case "permission-denied":
+      return "Akses ditolak oleh aturan keamanan Firestore. Pastikan dokumen profil dan role Anda sudah aktif.";
+    default:
+      return error instanceof Error
+        ? error.message
+        : "Gagal memproses autentikasi. Silakan coba lagi.";
+  }
+}
+
+export async function signInCustomerWithGoogle(): Promise<UserProfile> {
+  const auth = getFirebaseAuth();
+  const db = getFirebaseDb();
+
+  const credential = await signInWithPopup(auth, getGoogleAuthProvider());
+  const user = credential.user;
+  const userRef = doc(db, "users", user.uid);
+  const existing = await getDoc(userRef);
+
+  if (existing.exists()) {
+    const profile = parseUserProfile(
+      existing.id,
+      existing.data() as Record<string, unknown>,
+    );
+    if (!profile.isActive) {
+      await signOut(auth);
+      throw new Error(
+        "Akun Anda saat ini dinonaktifkan oleh pengelola toko. Hubungi admin toko untuk bantuan.",
+      );
+    }
+    return profile;
+  }
+
+  const nowIso = new Date().toISOString();
+  const newProfile: UserProfile = {
+    id: user.uid,
+    name: user.displayName?.trim() ?? "",
+    phone: "",
+    phoneCompleted: false,
+    email: user.email?.trim() ?? "",
+    authProvider: "google",
+    role: "customer",
+    isActive: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+
+  await setDoc(userRef, newProfile);
+  return newProfile;
+}
+
+export async function completeCustomerProfile(
+  uid: string,
+  input: { name: string; phone: string },
+): Promise<{ name: string; phone: string }> {
+  const parsed = completeCustomerProfileSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Data profil tidak valid.");
+  }
+
+  const normalizedPhone = normalizeIndonesianPhone(parsed.data.phone);
+  const trimmedName = parsed.data.name.trim();
+  const db = getFirebaseDb();
+
+  await updateDoc(doc(db, "users", uid), {
+    name: trimmedName,
+    phone: normalizedPhone,
+    phoneCompleted: true,
+    updatedAt: new Date().toISOString(),
+  });
+
+  return { name: trimmedName, phone: normalizedPhone };
+}
+
+export async function signInStaffWithEmail(
+  email: string,
+  password: string,
+): Promise<UserProfile> {
+  const parsed = staffLoginSchema.safeParse({ email, password });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message ?? "Email atau kata sandi tidak valid.");
+  }
+
+  const auth = getFirebaseAuth();
+  const db = getFirebaseDb();
+
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    parsed.data.email,
+    parsed.data.password,
+  );
+  const userRef = doc(db, "users", credential.user.uid);
+  const snap = await getDoc(userRef);
+
+  if (!snap.exists()) {
+    await signOut(auth);
+    throw new Error(
+      "Dokumen profil staff belum terdaftar di Firestore (users/{uid}). Lengkapi sesuai SETUP_FIREBASE.md.",
+    );
+  }
+
+  const profile = parseUserProfile(
+    snap.id,
+    snap.data() as Record<string, unknown>,
+  );
+
+  if (!isStaffRole(profile.role)) {
+    await signOut(auth);
+    throw new Error(
+      "Akun ini terdaftar sebagai Pembeli, bukan Staff. Silakan masuk melalui halaman Login Pembeli.",
+    );
+  }
+
+  if (!profile.isActive) {
+    await signOut(auth);
+    throw new Error(
+      "Akun staff ini sedang nonaktif. Hubungi Owner atau Admin untuk mengaktifkannya kembali.",
+    );
+  }
+
+  return profile;
+}
+
+export async function signOutCurrentUser(): Promise<void> {
+  const auth = getFirebaseAuth();
+  await signOut(auth);
+}
+
+export function subscribeUserProfile(
+  uid: string,
+  onData: (profile: UserProfile | null) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const db = getFirebaseDb();
+  return onSnapshot(
+    doc(db, "users", uid),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onData(null);
+        return;
+      }
+      onData(
+        parseUserProfile(
+          snapshot.id,
+          snapshot.data() as Record<string, unknown>,
+        ),
+      );
+    },
+    (error) => {
+      onError(new Error(mapFirebaseAuthError(error)));
+    },
+  );
+}

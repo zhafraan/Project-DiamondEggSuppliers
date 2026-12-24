@@ -70,7 +70,6 @@ Buka **Build → Firestore Database → Data → Start collection**:
   - `authProvider` *(string)*: `"password"`
   - `role` *(string)*: `"owner"` *(isi `"owner"`, `"admin"`, atau `"karyawan"`)*
   - `isActive` *(boolean)*: `true`
-  - `fcmTokens` *(array)*: *(kosong `[]`)*
   - `createdAt` *(string)*: `"2026-12-24T00:00:00.000Z"`
   - `updatedAt` *(string)*: `"2026-12-24T00:00:00.000Z"`
 
@@ -82,7 +81,6 @@ Buat collection **`products`** dengan Document ID **`telur-ayam-negeri`**:
 - `name` *(string)*: `"Telur Ayam Negeri"`
 - `sku` *(string)*: `"TELUR-NEGERI-01"`
 - `stockInKg` *(number)*: `100` *(sesuaikan stok awal Anda)*
-- `reservedStockKg` *(number)*: `0`
 - `crateWeightKg` *(number)*: `10`
 - `pricePerKg` *(number)*: `28000`
 - `pricePerCrate` *(number)*: `275000`
@@ -94,21 +92,15 @@ Buat collection **`products`** dengan Document ID **`telur-ayam-negeri`**:
 ### D. Buat Konfigurasi Toko (`settings/store_config`)
 Buat collection **`settings`** dengan Document ID **`store_config`**:
 - `id` *(string)*: `"store_config"`
-- `storeName` *(string)*: `"Toko Telur Segar"`
+- `storeName` *(string)*: `"Diamond Egg Suppliers"`
 - `storeAddress` *(string)*: `"Jl. Pasar Utama No. 1"`
-- `storeWhatsapp` *(string)*: `"081234567890"`
+- `storeWhatsapp` *(string)*: `"6281234567890"`
 - `defaultDeliveryFee` *(number)*: `10000`
 - `freeDeliveryMinKg` *(number)*: `30`
 - `allowManualDeliveryFee` *(boolean)*: `true`
+- `bankName` *(string)*: `"BCA"` *(opsional, isi sesuai rekening toko)*
+- `bankAccountNumber` *(string)*: `""`
+- `bankAccountHolder` *(string)*: `"Diamond Egg Suppliers"`
+- `qrisImageUrl` *(string)*: `""` *(opsional, path gambar QRIS statis di `public/images/...`)*
 - `bootstrapped` *(boolean)*: `true`
 - `updatedAt` *(string)*: `"2026-12-24T00:00:00.000Z"`
-
----
-
-## Langkah 6: Aktifkan Web Push Notification (FCM) — Opsional untuk Tahap 4
-1. Di **Project settings**, buka tab **Cloud Messaging**.
-2. Pada bagian **Web configuration → Web Push certificates**, klik **Generate key pair**.
-3. Salin **Key pair** tersebut ke `.env`:
-   ```env
-   NEXT_PUBLIC_FIREBASE_VAPID_KEY="..."
-   ```

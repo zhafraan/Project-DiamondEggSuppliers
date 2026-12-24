@@ -29,10 +29,10 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 - [x] **T1.5** Terapkan identitas brand Diamond Egg Suppliers ke UI shell awal (`src/app/layout.tsx`, `src/app/globals.css`, `src/app/page.tsx`, `public/images/diamond-egg-*.jpg`) sesuai `DESIGN.md`.
 
 ### Tahap 2 — Pembersihan Sisa Kode Usang, Autentikasi Multi-Role & Stok Real-Time
-- [ ] **T2.0** Pembersihan sisa kode hasil `/grill-me`: hapus `src/lib/firebase/messaging.ts` & `public/firebase-messaging-sw.js`, bersihkan `reservedStockKg` / `StockReservation` / `fcmTokens` / `midtrans` / `yearly` dari `src/types/domain.ts`, `src/lib/domain/stock.ts`, `src/app/api/health/route.ts`, `firestore.rules`, `firestore.indexes.json`, dan `SETUP_FIREBASE.md` (termasuk update `page.tsx` menghilangkan Tahap 5).
-- [ ] **T2.1** Auth Context (`onAuthStateChanged` + profil & role `users/{uid}`) + role guard halaman dashboard + **Bottom Navigation Bar 1-Tangan (Mobile)** + **Offline-Aware Connection Banner**.
-- [ ] **T2.2** Login Pembeli (Google 1-klik + wajib Nama & No. HP) & Login Staff (`/staff/login`) + daftar user (`/dashboard/users` untuk toggle aktif/role; tambah akun staff tetap di Firebase Console).
-- [ ] **T2.3** Manajemen Stok Real-Time (`/dashboard/stok`): `onSnapshot` kg/peti, restock (+HPP modal terakhir) via `runTransaction`, catat telur pecah/susut (`DAMAGED`), ubah harga (Admin/Owner), dan riwayat mutasi `stock_logs`.
+- [x] **T2.0** Pembersihan sisa kode hasil `/grill-me`: hapus `src/lib/firebase/messaging.ts` & `public/firebase-messaging-sw.js`, bersihkan `reservedStockKg` / `StockReservation` / `fcmTokens` / `midtrans` / `yearly` dari `src/types/domain.ts`, `src/lib/domain/stock.ts`, `src/app/api/health/route.ts`, `firestore.rules`, `firestore.indexes.json`, dan `SETUP_FIREBASE.md` (termasuk update `page.tsx` menghilangkan Tahap 5).
+- [x] **T2.1** Auth Context (`onAuthStateChanged` + profil & role `users/{uid}`) + role guard halaman dashboard + **Bottom Navigation Bar 1-Tangan (Mobile)** + **Offline-Aware Connection Banner**.
+- [x] **T2.2** Login Pembeli (Google 1-klik + wajib Nama & No. HP) & Login Staff (`/staff/login`) + daftar user (`/dashboard/users` untuk toggle aktif/role; tambah akun staff tetap di Firebase Console).
+- [x] **T2.3** Manajemen Stok Real-Time (`/dashboard/stok`): `onSnapshot` kg/peti, restock (+HPP modal terakhir) via `runTransaction`, catat telur pecah/susut (`DAMAGED`), ubah harga (Admin/Owner), dan riwayat mutasi `stock_logs`.
 
 ### Tahap 3 — Kasir Kios (POS), Pemesanan Online, Kartu Kurir & Nota Digital (PDF + WA)
 - [ ] **T3.1** Menu Kasir Kios (`/dashboard/kasir`, `runTransaction` Client SDK) dengan **Preset Cepat 1-Tap** (berat `0,5/1/2/5 kg` & `1/2/5 peti`, plus tombol **Uang Pas / 50rb / 100rb / 200rb**) & *sticky bottom bar* HP/Tablet.
@@ -46,10 +46,10 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 
 ---
 
-## Phase X: Verification Log (Tahap 0 & Tahap 1)
-- [x] `pnpm test` (3 file, 15 test lulus)
-- [x] `pnpm exec tsc --noEmit` (0 error)
-- [x] `pnpm run lint` (0 error)
-- [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`)
-- [x] Smoke test HTTP `next start` (`GET /` -> 200, `GET /api/health` -> 200, aset logo -> 200)
+## Phase X: Verification Log (Tahap 0, Tahap 1 & Tahap 2)
+- [x] `pnpm test` (6 file, 28 test lulus)
+- [x] `pnpm run typecheck` (`tsc --noEmit`, 0 error)
+- [x] `pnpm run lint` (`eslint .`, 0 error)
+- [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/dashboard`, `/dashboard/stok`, `/dashboard/users`)
+- [x] Smoke test HTTP `next start` (`GET /`, `/api/health`, `/login`, `/staff/login`, `/dashboard`, `/dashboard/stok`, `/dashboard/users` -> 200)
 - Date: 2026-12-24

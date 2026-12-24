@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Outfit, Plus_Jakarta_Sans } from "next/font/google";
+import { OfflineBanner } from "@/components/layout/OfflineBanner";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -49,7 +51,10 @@ export default function RootLayout({
         >
           Langsung ke konten utama
         </a>
-        {children}
+        <AuthProvider>
+          <OfflineBanner />
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

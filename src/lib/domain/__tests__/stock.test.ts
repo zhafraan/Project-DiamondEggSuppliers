@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   CRATE_WEIGHT_KG,
   canPurchaseUnit,
+  computeDamagedStockResult,
+  computeRestockResult,
+  computeStockAdjustmentResult,
+  convertRestockToKg,
   convertToKg,
   formatStockDisplay,
   getAvailableStockKg,
@@ -25,16 +29,17 @@ describe("stock domain logic", () => {
     expect(roundKg(-0)).toBe(0);
   });
 
-  it("rejects invalid kg (< 0.5 kg) and fractional crate quantities", () => {
+  it("rejects invalid kg (< 0.5 kg) and fractional crate quantities for purchases", () => {
     expect(() => convertToKg("kg", 0.4)).toThrow(/0\.5 kg/);
     expect(() => convertToKg("kg", 0)).toThrow();
     expect(() => convertToKg("crate", 1.5)).toThrow(/bilangan bulat/);
     expect(() => convertToKg("crate", 0)).toThrow();
   });
 
-  it("calculates available stock subtracting reserved stock safely", () => {
-    expect(getAvailableStockKg(50, 10)).toBe(40);
-    expect(getAvailableStockKg(10, 15)).toBe(0);
+  it("clamps negative and non-finite stock safely", () => {
+    expect(getAvailableStockKg(50)).toBe(50);
+    expect(getAvailableStockKg(-5)).toBe(0);
+    expect(getAvailableStockKg(Number.NaN)).toBe(0);
     expect(getAvailableStockKg(25.5)).toBe(25.5);
   });
 
@@ -81,5 +86,53 @@ describe("stock domain logic", () => {
     expect(isLowStock(20, 20)).toBe(true);
     expect(isLowStock(19.5, 20)).toBe(true);
     expect(isLowStock(20.5, 20)).toBe(false);
+  });
+
+  it("computes restock additions for kg and crate accurately", () => {
+    expect(convertRestockToKg("kg", 0.25)).toBe(0.25);
+    expect(convertRestockToKg("crate", 3)).toBe(30);
+    expect(() => convertRestockToKg("crate", 1.5)).toThrow(/bilangan bulat/);
+    expect(() => convertRestockToKg("kg", 0)).toThrow();
+
+    expect(computeRestockResult(25.5, "crate", 4)).toEqual({
+      addedKg: 40,
+      stockBeforeKg: 25.5,
+      stockAfterKg: 65.5,
+    });
+    expect(computeRestockResult(10.1, "kg", 0.2)).toEqual({
+      addedKg: 0.2,
+      stockBeforeKg: 10.1,
+      stockAfterKg: 10.3,
+    });
+  });
+
+  it("computes damaged egg shrinkage loss and prevents negative stock", () => {
+    expect(computeDamagedStockResult(50, 1.5, 24000)).toEqual({
+      damagedKg: 1.5,
+      stockBeforeKg: 50,
+      stockAfterKg: 48.5,
+      lossAmount: 36000,
+    });
+
+    expect(() => computeDamagedStockResult(2, 2.5, 24000)).toThrow(
+      /melebihi stok tersedia/,
+    );
+    expect(() => computeDamagedStockResult(10, 0, 24000)).toThrow();
+    expect(() => computeDamagedStockResult(10, 1, -100)).toThrow();
+  });
+
+  it("computes manual stock adjustment for opname and rejects no-op or negative target", () => {
+    expect(computeStockAdjustmentResult(40, 38.5)).toEqual({
+      stockBeforeKg: 40,
+      changeKg: -1.5,
+      stockAfterKg: 38.5,
+    });
+    expect(computeStockAdjustmentResult(40, 45)).toEqual({
+      stockBeforeKg: 40,
+      changeKg: 5,
+      stockAfterKg: 45,
+    });
+    expect(() => computeStockAdjustmentResult(40, 40)).toThrow(/Tidak ada perubahan/);
+    expect(() => computeStockAdjustmentResult(40, -1)).toThrow(/kurang dari 0/);
   });
 });

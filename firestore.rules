@@ -50,31 +50,29 @@ service cloud.firestore {
       allow update: if (
           isAdminOrOwner()
           && request.resource.data.stockInKg >= 0
-          && request.resource.data.reservedStockKg >= 0
           && request.resource.data.pricePerKg >= 0
           && request.resource.data.pricePerCrate >= 0
+          && request.resource.data.latestCostPerKg >= 0
+          && request.resource.data.minStockThresholdKg >= 0
         )
         || (
           isKaryawan()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'stockInKg',
-            'reservedStockKg',
             'latestCostPerKg',
             'updatedAt'
           ])
           && request.resource.data.stockInKg >= 0
-          && request.resource.data.reservedStockKg >= 0
+          && request.resource.data.latestCostPerKg >= 0
         )
         || (
           isSignedIn()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'stockInKg',
-            'reservedStockKg',
             'updatedAt'
           ])
           && request.resource.data.stockInKg >= 0
           && request.resource.data.stockInKg <= resource.data.stockInKg
-          && request.resource.data.reservedStockKg >= 0
         );
       allow delete: if false;
     }
@@ -133,7 +131,7 @@ service cloud.firestore {
           && request.resource.data.channel == 'online'
           && request.resource.data.customerId == request.auth.uid
           && request.resource.data.paymentStatus == 'pending'
-          && request.resource.data.orderStatus in ['confirmed', 'waiting_payment']
+          && request.resource.data.orderStatus == 'confirmed'
           && request.resource.data.totalWeightKg > 0
           && request.resource.data.totalAmount >= 0
         );
@@ -229,15 +227,6 @@ service cloud.firestore {
         )
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
         && request.resource.data.isRead == true;
-      allow delete: if false;
-    }
-
-    // Reservasi soft-reserve (Tahap 5)
-    match /stock_reservations/{reservationId} {
-      allow read: if isSignedIn() && (
-        resource.data.customerId == request.auth.uid || isActiveStaff()
-      );
-      allow create, update: if isActiveStaff();
       allow delete: if false;
     }
 

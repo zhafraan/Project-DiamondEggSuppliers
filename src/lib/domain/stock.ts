@@ -38,16 +38,36 @@ export function convertToKg(
   return roundKg(quantity * crateWeightKg);
 }
 
-export function getAvailableStockKg(
-  stockInKg: number,
-  reservedStockKg: number = 0,
+export function convertRestockToKg(
+  unitType: UnitType,
+  quantity: number,
+  crateWeightKg: number = CRATE_WEIGHT_KG,
 ): number {
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    throw new Error("Jumlah stok masuk harus lebih dari 0.");
+  }
+  if (!Number.isFinite(crateWeightKg) || crateWeightKg <= 0) {
+    throw new Error("Berat per peti harus lebih dari 0 kg.");
+  }
+
+  if (unitType === "kg") {
+    const normalizedKg = roundKg(quantity);
+    if (normalizedKg <= 0) {
+      throw new Error("Jumlah stok masuk minimal 0,01 kg.");
+    }
+    return normalizedKg;
+  }
+
+  if (!Number.isInteger(quantity)) {
+    throw new Error("Jumlah peti stok masuk harus bilangan bulat.");
+  }
+
+  return roundKg(quantity * crateWeightKg);
+}
+
+export function getAvailableStockKg(stockInKg: number): number {
   const safeStock = Number.isFinite(stockInKg) ? stockInKg : 0;
-  const safeReserved =
-    Number.isFinite(reservedStockKg) && reservedStockKg > 0
-      ? reservedStockKg
-      : 0;
-  return Math.max(0, roundKg(safeStock - safeReserved));
+  return Math.max(0, roundKg(safeStock));
 }
 
 export interface CrateSplitResult {
@@ -78,7 +98,7 @@ export function splitStockToCratesAndKg(
   };
 }
 
-function formatKgNumber(value: number): string {
+export function formatKgNumber(value: number): string {
   return new Intl.NumberFormat("id-ID", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
@@ -122,7 +142,7 @@ export function canPurchaseUnit(
   quantity: number,
   crateWeightKg: number = CRATE_WEIGHT_KG,
 ): PurchaseEligibility {
-  const safeAvailable = getAvailableStockKg(availableKg, 0);
+  const safeAvailable = getAvailableStockKg(availableKg);
 
   let requiredKg = 0;
   try {
@@ -169,10 +189,104 @@ export function isLowStock(
   availableKg: number,
   minStockThresholdKg: number,
 ): boolean {
-  const safeAvailable = getAvailableStockKg(availableKg, 0);
+  const safeAvailable = getAvailableStockKg(availableKg);
   const safeThreshold =
     Number.isFinite(minStockThresholdKg) && minStockThresholdKg >= 0
       ? roundKg(minStockThresholdKg)
       : 0;
   return safeAvailable <= safeThreshold;
+}
+
+export interface RestockComputation {
+  addedKg: number;
+  stockBeforeKg: number;
+  stockAfterKg: number;
+}
+
+export function computeRestockResult(
+  currentStockKg: number,
+  unitType: UnitType,
+  quantity: number,
+  crateWeightKg: number = CRATE_WEIGHT_KG,
+): RestockComputation {
+  const stockBeforeKg = getAvailableStockKg(currentStockKg);
+  const addedKg = convertRestockToKg(unitType, quantity, crateWeightKg);
+  const stockAfterKg = roundKg(stockBeforeKg + addedKg);
+
+  return {
+    addedKg,
+    stockBeforeKg,
+    stockAfterKg,
+  };
+}
+
+export interface DamagedStockComputation {
+  damagedKg: number;
+  stockBeforeKg: number;
+  stockAfterKg: number;
+  lossAmount: number;
+}
+
+export function computeDamagedStockResult(
+  currentStockKg: number,
+  damagedKg: number,
+  latestCostPerKg: number,
+): DamagedStockComputation {
+  const stockBeforeKg = getAvailableStockKg(currentStockKg);
+  if (!Number.isFinite(damagedKg) || damagedKg <= 0) {
+    throw new Error("Berat telur pecah atau susut harus lebih dari 0 kg.");
+  }
+  if (!Number.isFinite(latestCostPerKg) || latestCostPerKg < 0) {
+    throw new Error("Harga modal terakhir tidak valid.");
+  }
+
+  const normalizedDamagedKg = roundKg(damagedKg);
+  if (normalizedDamagedKg <= 0) {
+    throw new Error("Berat telur pecah atau susut minimal 0,01 kg.");
+  }
+
+  if (normalizedDamagedKg > stockBeforeKg) {
+    throw new Error(
+      `Berat susut (${formatKgNumber(normalizedDamagedKg)} kg) melebihi stok tersedia (${formatKgNumber(stockBeforeKg)} kg).`,
+    );
+  }
+
+  const stockAfterKg = roundKg(stockBeforeKg - normalizedDamagedKg);
+  const lossAmount = Math.round(normalizedDamagedKg * latestCostPerKg);
+
+  return {
+    damagedKg: normalizedDamagedKg,
+    stockBeforeKg,
+    stockAfterKg,
+    lossAmount,
+  };
+}
+
+export interface StockAdjustmentComputation {
+  stockBeforeKg: number;
+  changeKg: number;
+  stockAfterKg: number;
+}
+
+export function computeStockAdjustmentResult(
+  currentStockKg: number,
+  targetStockKg: number,
+): StockAdjustmentComputation {
+  if (!Number.isFinite(targetStockKg) || targetStockKg < 0) {
+    throw new Error("Target stok penyesuaian tidak boleh kurang dari 0 kg.");
+  }
+
+  const stockBeforeKg = getAvailableStockKg(currentStockKg);
+  const stockAfterKg = roundKg(targetStockKg);
+  const changeKg = roundKg(stockAfterKg - stockBeforeKg);
+
+  if (changeKg === 0) {
+    throw new Error("Stok baru sama dengan stok saat ini. Tidak ada perubahan.");
+  }
+
+  return {
+    stockBeforeKg,
+    changeKg,
+    stockAfterKg,
+  };
 }
