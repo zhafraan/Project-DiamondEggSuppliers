@@ -46,6 +46,11 @@ service cloud.firestore {
       return isOwner() || isAdmin() || isKaryawan();
     }
 
+    function canPlaceOnlineOrder() {
+      return isActiveUser()
+        && getUserData().role in ['customer', 'owner', 'admin'];
+    }
+
     function isNonNegativeIfPresent(data, field) {
       return !(field in data)
         || (data[field] is number && data[field] >= 0);
@@ -135,8 +140,10 @@ service cloud.firestore {
     }
 
     // Pesanan: pembeli melihat & membuat pesanan online miliknya sendiri;
-    // Karyawan hanya boleh update status pemenuhan/pembayaran pada pesanan aktif
-    // (atau ubah ongkir manual sebelum lunas/kirim jika allowManualDeliveryFee aktif),
+    // Karyawan hanya boleh membuat transaksi Kasir Kios (lunas/selesai) dan
+    // update status pemenuhan/pembayaran pada pesanan aktif tanpa menurunkan
+    // status paid atau menyelesaikan pesanan belum lunas
+    // (atau ubah ongkir manual sebelum lunas/kirim jika allowManualDeliveryFee aktif);
     // dilarang edit transaksi selesai/void;
     // Admin/Owner berwenang penuh termasuk Void & penyesuaian ongkir manual.
     match /orders/{orderId} {
@@ -144,12 +151,21 @@ service cloud.firestore {
         resource.data.customerId == request.auth.uid || isActiveStaff()
       );
       allow create: if (
-          isActiveStaff()
+          isAdminOrOwner()
           && request.resource.data.totalWeightKg > 0
           && request.resource.data.totalAmount >= 0
         )
         || (
-          isActiveUser()
+          isKaryawan()
+          && request.resource.data.channel == 'kios_pos'
+          && request.resource.data.paymentStatus == 'paid'
+          && request.resource.data.orderStatus == 'completed'
+          && request.resource.data.cashierId == request.auth.uid
+          && request.resource.data.totalWeightKg > 0
+          && request.resource.data.totalAmount >= 0
+        )
+        || (
+          canPlaceOnlineOrder()
           && request.resource.data.channel == 'online'
           && request.resource.data.customerId == request.auth.uid
           && request.resource.data.paymentStatus == 'pending'
@@ -168,11 +184,18 @@ service cloud.firestore {
               request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                 'orderStatus',
                 'paymentStatus',
-                'receiptId',
                 'updatedAt'
               ])
               && request.resource.data.paymentStatus != 'voided'
               && request.resource.data.orderStatus != 'cancelled'
+              && (
+                resource.data.paymentStatus != 'paid'
+                || request.resource.data.paymentStatus == 'paid'
+              )
+              && (
+                request.resource.data.orderStatus != 'completed'
+                || request.resource.data.paymentStatus == 'paid'
+              )
             )
             || (
               resource.data.channel == 'online'
@@ -203,8 +226,18 @@ service cloud.firestore {
       allow list: if isSignedIn() && (
         resource.data.customerId == request.auth.uid || isActiveStaff()
       );
-      allow create: if isActiveStaff()
-        || (isActiveUser() && request.resource.data.customerId == request.auth.uid);
+      allow create: if isAdminOrOwner()
+        || (
+          isKaryawan()
+          && request.resource.data.channel == 'kios_pos'
+          && request.resource.data.paymentStatus == 'paid'
+        )
+        || (
+          canPlaceOnlineOrder()
+          && request.resource.data.channel == 'online'
+          && request.resource.data.customerId == request.auth.uid
+          && request.resource.data.paymentStatus == 'pending'
+        );
       allow update: if isAdminOrOwner()
         || (
           isKaryawan()
@@ -217,9 +250,19 @@ service cloud.firestore {
                 'paymentStatus'
               ])
               && request.resource.data.paymentStatus != 'voided'
+              && (
+                resource.data.paymentStatus != 'paid'
+                || request.resource.data.paymentStatus == 'paid'
+              )
             )
             || (
-              resource.data.paymentStatus == 'pending'
+              resource.data.channel == 'online'
+              && resource.data.paymentStatus == 'pending'
+              && exists(/databases/$(database)/documents/settings/store_config)
+              && get(/databases/$(database)/documents/settings/store_config).data.allowManualDeliveryFee == true
+              && exists(/databases/$(database)/documents/orders/$(resource.data.orderId))
+              && get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.deliveryMethod == 'delivery'
+              && get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.orderStatus in ['confirmed', 'processing', 'ready']
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                 'deliveryFee',
                 'totalAmount'
@@ -227,7 +270,7 @@ service cloud.firestore {
               && request.resource.data.deliveryFee is number
               && request.resource.data.deliveryFee >= 0
               && request.resource.data.totalAmount is number
-              && request.resource.data.totalAmount >= 0
+              && request.resource.data.totalAmount == (resource.data.totalAmount - resource.data.deliveryFee) + request.resource.data.deliveryFee
             )
           )
         );

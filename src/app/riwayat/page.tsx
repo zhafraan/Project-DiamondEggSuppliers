@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   FileText,
+  Lock,
   LogIn,
   PackageOpen,
   ShoppingBag,
@@ -21,6 +22,7 @@ import {
   getPaymentStatusLabel,
 } from "@/lib/domain/orders";
 import { formatRupiah } from "@/lib/domain/pricing";
+import { canPlaceOnlineOrder } from "@/lib/domain/roles";
 import { formatKgNumber } from "@/lib/domain/stock";
 import { subscribeCustomerOrders } from "@/lib/firebase/order-service";
 import { subscribeStoreSettings } from "@/lib/firebase/settings-service";
@@ -49,8 +51,12 @@ export default function CustomerHistoryPage() {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const canAccessHistory = Boolean(
+    profile && profile.isActive && canPlaceOnlineOrder(profile.role),
+  );
+
   useEffect(() => {
-    if (!isConfigured || !firebaseUser) {
+    if (!isConfigured || !firebaseUser || !canAccessHistory) {
       return;
     }
 
@@ -79,7 +85,7 @@ export default function CustomerHistoryPage() {
       unsubOrders();
       unsubSettings();
     };
-  }, [isConfigured, firebaseUser]);
+  }, [isConfigured, firebaseUser, canAccessHistory]);
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas pb-24 text-ink md:pb-12">
@@ -165,7 +171,54 @@ export default function CustomerHistoryPage() {
           </div>
         )}
 
-        {isConfigured && !authLoading && firebaseUser && profile && (
+        {isConfigured && !authLoading && firebaseUser && profile && !profile.isActive && (
+          <div className="mt-6 max-w-lg rounded-[24px] border border-danger/30 bg-surface p-6 sm:p-8">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-red-50 text-danger">
+              <Lock className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 font-display text-xl font-bold text-ink">
+              Akun Sedang Nonaktif
+            </h2>
+            <p className="mt-2 text-sm text-ink-muted">
+              Akun Anda dinonaktifkan sementara oleh pengelola toko. Hubungi
+              admin toko untuk bantuan.
+            </p>
+          </div>
+        )}
+
+        {isConfigured &&
+          !authLoading &&
+          firebaseUser &&
+          profile &&
+          profile.isActive &&
+          !canPlaceOnlineOrder(profile.role) && (
+            <div className="mt-6 max-w-lg rounded-[24px] border border-border bg-surface p-6 sm:p-8">
+              <h2 className="font-display text-xl font-bold text-ink">
+                Gunakan Antrean Pesanan untuk Akun Karyawan
+              </h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Sesuai kontrol internal toko, akun Karyawan memantau seluruh
+                pesanan dan nota melalui portal Antrean Pesanan &amp; Kartu
+                Kurir, bukan halaman riwayat pembeli.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <Link
+                  href="/dashboard/pesanan"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+                >
+                  Buka Antrean Pesanan
+                </Link>
+                <Link
+                  href="/dashboard/kasir"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+                >
+                  Menu Kasir Kios
+                </Link>
+              </div>
+            </div>
+          )}
+
+        {isConfigured && !authLoading && firebaseUser && canAccessHistory && (
           <div className="mt-6 space-y-4">
             {loadingOrders && (
               <div

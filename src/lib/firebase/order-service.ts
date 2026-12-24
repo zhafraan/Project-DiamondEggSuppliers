@@ -19,6 +19,7 @@ import {
   generateOrderNumber,
   generateReceiptAccessToken,
   generateReceiptNumber,
+  getAllowedNextStatuses,
 } from "@/lib/domain/orders";
 import { normalizeIndonesianPhone } from "@/lib/domain/phone";
 import { calculateDeliveryFee, calculateItemSubtotal } from "@/lib/domain/pricing";
@@ -413,11 +414,14 @@ export async function createPosTransaction(
     const stockBeforeKg = product.stockInKg;
     const stockAfterKg = roundKg(stockBeforeKg - pricing.weightKg);
 
+    const normalizedQty =
+      parsed.data.unitType === "kg" ? pricing.weightKg : parsed.data.quantity;
+
     const item: OrderItem = {
       productId: product.id,
       name: product.name,
       unitType: parsed.data.unitType,
-      qty: parsed.data.quantity,
+      qty: normalizedQty,
       weightKg: pricing.weightKg,
       unitPrice: pricing.unitPrice,
       costPerKgAtSale: product.latestCostPerKg,
@@ -481,7 +485,7 @@ export async function createPosTransaction(
       productName: product.name,
       type: "OUT_SALE_KIOS",
       unitInput: parsed.data.unitType,
-      quantityInput: parsed.data.quantity,
+      quantityInput: normalizedQty,
       costPerKg: product.latestCostPerKg,
       stockBeforeKg,
       changeKg: -pricing.weightKg,
@@ -687,11 +691,14 @@ export async function createOnlineOrder(
     const stockBeforeKg = product.stockInKg;
     const stockAfterKg = roundKg(stockBeforeKg - pricing.weightKg);
 
+    const normalizedQty =
+      parsed.data.unitType === "kg" ? pricing.weightKg : parsed.data.quantity;
+
     const item: OrderItem = {
       productId: product.id,
       name: product.name,
       unitType: parsed.data.unitType,
-      qty: parsed.data.quantity,
+      qty: normalizedQty,
       weightKg: pricing.weightKg,
       unitPrice: pricing.unitPrice,
       costPerKgAtSale: product.latestCostPerKg,
@@ -768,7 +775,7 @@ export async function createOnlineOrder(
       productName: product.name,
       type: "OUT_SALE_ONLINE",
       unitInput: parsed.data.unitType,
-      quantityInput: parsed.data.quantity,
+      quantityInput: normalizedQty,
       costPerKg: product.latestCostPerKg,
       stockBeforeKg,
       changeKg: -pricing.weightKg,
@@ -868,6 +875,15 @@ export async function updateOrderProgress({
     const targetPaymentStatus: PaymentStatus =
       markAsPaid || before.paymentStatus === "paid" ? "paid" : "pending";
 
+    if (targetOrderStatus !== before.orderStatus) {
+      const allowedNext = getAllowedNextStatuses(before);
+      if (!allowedNext.includes(targetOrderStatus)) {
+        throw new Error(
+          `Transisi status dari "${before.orderStatus}" ke "${targetOrderStatus}" tidak diizinkan untuk metode ${before.deliveryMethod}.`,
+        );
+      }
+    }
+
     if (targetOrderStatus === "completed" && targetPaymentStatus !== "paid") {
       throw new Error(
         "Pesanan tidak dapat ditandai Selesai sebelum pembayaran dilunasi.",
@@ -876,6 +892,10 @@ export async function updateOrderProgress({
 
     const transitionedToPaid =
       before.paymentStatus !== "paid" && targetPaymentStatus === "paid";
+
+    if (targetOrderStatus === before.orderStatus && !transitionedToPaid) {
+      throw new Error("Tidak ada perubahan status atau pembayaran pada pesanan ini.");
+    }
 
     tx.update(orderRef, {
       orderStatus: targetOrderStatus,

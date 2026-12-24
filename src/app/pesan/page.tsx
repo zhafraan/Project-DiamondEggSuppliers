@@ -482,7 +482,7 @@ function OnlineCheckoutInner() {
   }
 
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
+    <div className="space-y-6 pb-32 md:pb-0">
       <div>
         <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
           Checkout Pemesanan Online
@@ -900,7 +900,15 @@ function OnlineCheckoutInner() {
           </div>
 
           {/* Mobile Sticky Checkout CTA Bar */}
-          <div className="fixed inset-x-0 bottom-[62px] z-30 border-t border-border bg-surface px-4 py-3 md:hidden">
+          <div className="fixed inset-x-0 bottom-[calc(61px+env(safe-area-inset-bottom))] z-30 border-t border-border bg-surface px-4 py-3 md:hidden">
+            {formError && (
+              <p
+                role="alert"
+                className="mx-auto mb-2 max-w-[640px] rounded-[8px] bg-red-50 px-3 py-1.5 text-xs font-medium text-danger"
+              >
+                {formError}
+              </p>
+            )}
             <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium text-ink-muted">

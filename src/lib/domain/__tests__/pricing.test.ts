@@ -40,6 +40,23 @@ describe("pricing, delivery, HPP, and shrinkage logic", () => {
       cogs: 480000,
       grossProfit: 60000,
     });
+
+    // Ensure fractional kg beyond 2 decimals uses rounded weightKg for subtotal too
+    const roundedDecimal = calculateItemSubtotal({
+      unitType: "kg",
+      quantity: 1.256,
+      pricePerKg: 28000,
+      pricePerCrate: 270000,
+      costPerKg: 24000,
+    });
+
+    expect(roundedDecimal).toEqual({
+      weightKg: 1.26,
+      unitPrice: 28000,
+      subtotal: 35280,
+      cogs: 30240,
+      grossProfit: 5040,
+    });
   });
 
   it("applies flexible delivery fee rules (pickup, flat, free threshold, manual override)", () => {

@@ -30,6 +30,7 @@ export function TransferInstructionCard({
   storeSettings,
 }: TransferInstructionCardProps) {
   const [copied, setCopied] = useState(false);
+  const [failedQrisUrl, setFailedQrisUrl] = useState<string | null>(null);
 
   const bankName = storeSettings?.bankName?.trim() || "";
   const accountNumber = storeSettings?.bankAccountNumber?.trim() || "";
@@ -134,7 +135,7 @@ export function TransferInstructionCard({
 
       {order.paymentMethod === "qris_store" && (
         <div className="mt-4 rounded-[14px] border border-border bg-surface p-4">
-          {qrisUrl ? (
+          {qrisUrl && failedQrisUrl !== qrisUrl ? (
             <div className="flex flex-col items-center gap-3 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -142,7 +143,8 @@ export function TransferInstructionCard({
                 alt={`QRIS ${storeSettings?.storeName || "Diamond Egg Suppliers"}`}
                 width={220}
                 height={220}
-                className="h-56 w-56 rounded-[12px] border border-border object-contain bg-white p-2"
+                onError={() => setFailedQrisUrl(qrisUrl)}
+                className="h-56 w-56 rounded-[12px] border border-border bg-white p-2 object-contain"
               />
               <p className="text-xs text-ink-muted">
                 Scan QRIS toko di atas sebesar{" "}
@@ -154,9 +156,16 @@ export function TransferInstructionCard({
             </div>
           ) : (
             <p className="text-xs leading-relaxed text-warning">
-              Gambar QRIS toko belum ditambahkan di{" "}
-              <code className="font-mono">settings/store_config</code>. Silakan
-              minta QRIS atau rekening melalui tombol WhatsApp di bawah.
+              {qrisUrl
+                ? "Gambar QRIS toko gagal dimuat dari tautan pengaturan. Gunakan transfer bank di bawah atau minta QRIS melalui tombol WhatsApp."
+                : "Gambar QRIS toko belum ditambahkan di "}
+              {!qrisUrl && (
+                <>
+                  <code className="font-mono">settings/store_config</code>.
+                  Silakan minta QRIS atau rekening melalui tombol WhatsApp di
+                  bawah.
+                </>
+              )}
             </p>
           )}
 

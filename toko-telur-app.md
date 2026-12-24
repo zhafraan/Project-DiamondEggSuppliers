@@ -47,7 +47,7 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 ---
 
 ## Phase X: Verification Log (Tahap 0, Tahap 1, Tahap 2 & Tahap 3)
-- [x] `pnpm test` (9 file, 41 test lulus termasuk domain orders, RBAC, Zod schemas, dan generator PDF `jsPDF`)
+- [x] `pnpm test` (10 file, 44 test lulus termasuk domain orders, pricing rounding, RBAC, settings fail-closed, Zod schemas, dan generator PDF `jsPDF`)
 - [x] `pnpm run typecheck` (`tsc --noEmit`, 0 error)
 - [x] `pnpm run lint` (`eslint .`, 0 error)
 - [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/[receiptId]`, `/dashboard`, `/dashboard/kasir`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users`)

@@ -29,39 +29,38 @@ export function buildReceiptPdf(
 
   // Brand header bar (Primary Green #015B34)
   pdf.setFillColor(1, 91, 52);
-  pdf.rect(0, 0, 210, 34, "F");
+  pdf.rect(0, 0, 210, 38, "F");
 
   pdf.setTextColor(255, 255, 255);
   pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(18);
-  pdf.text(storeName, left, 15);
+  pdf.setFontSize(17);
+  pdf.text(storeName, left, 14, { maxWidth: 118 });
 
   pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(9.5);
+  pdf.setFontSize(9);
   pdf.setTextColor(229, 240, 234);
   const subtitleParts = [
     storeAddress,
     storeWhatsapp ? `WhatsApp: +${storeWhatsapp}` : "",
   ].filter(Boolean);
-  pdf.text(
+  const subtitleText =
     subtitleParts.length > 0
       ? subtitleParts.join(" | ")
-      : "Nota Resmi Penjualan Telur Ayam Negeri",
-    left,
-    22,
-  );
+      : "Nota Resmi Penjualan Telur Ayam Negeri";
+  const subtitleLines = pdf.splitTextToSize(subtitleText, 118) as string[];
+  pdf.text(subtitleLines.slice(0, 2), left, 21);
 
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(11);
   pdf.setTextColor(217, 155, 38);
-  pdf.text("NOTA DIGITAL", right, 15, { align: "right" });
+  pdf.text("NOTA DIGITAL", right, 14, { align: "right" });
 
   pdf.setFont("courier", "bold");
   pdf.setFontSize(10);
   pdf.setTextColor(255, 255, 255);
-  pdf.text(receipt.receiptNumber, right, 22, { align: "right" });
+  pdf.text(receipt.receiptNumber, right, 21, { align: "right" });
 
-  y = 46;
+  y = 48;
 
   // Metadata two-column block
   pdf.setTextColor(17, 31, 24);
@@ -74,30 +73,46 @@ export function buildReceiptPdf(
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(9.5);
   pdf.setTextColor(75, 94, 84);
-  pdf.text(`Nama: ${receipt.customerName || "Pelanggan Kios"}`, left, y);
-  pdf.text(
-    `Tanggal: ${formatIndonesianDateTime(receipt.createdAt)} WIB`,
-    112,
-    y,
-  );
 
-  y += 5.5;
+  const leftStartY = y;
+  const customerLines = pdf.splitTextToSize(
+    `Nama: ${receipt.customerName || "Pelanggan Kios"}`,
+    88,
+  ) as string[];
+  pdf.text(customerLines, left, y);
+  let leftY = y + Math.max(1, customerLines.length) * 4.8 + 0.7;
+
   pdf.text(
     `No. HP: ${receipt.customerPhone ? `+${receipt.customerPhone}` : "-"}`,
     left,
-    y,
+    leftY,
+    { maxWidth: 88 },
   );
-  pdf.text(`Kanal: ${getOrderChannelLabel(receipt.channel)}`, 112, y);
+  leftY += 5.5;
+  pdf.text(`Diterbitkan oleh: ${receipt.issuedBy || "Staff"}`, left, leftY, {
+    maxWidth: 88,
+  });
 
-  y += 5.5;
-  pdf.text(`Diterbitkan oleh: ${receipt.issuedBy || "Staff"}`, left, y);
+  let rightY = leftStartY;
+  pdf.text(
+    `Tanggal: ${formatIndonesianDateTime(receipt.createdAt)} WIB`,
+    112,
+    rightY,
+    { maxWidth: 80 },
+  );
+  rightY += 5.5;
+  pdf.text(`Kanal: ${getOrderChannelLabel(receipt.channel)}`, 112, rightY, {
+    maxWidth: 80,
+  });
+  rightY += 5.5;
   pdf.text(
     `Pembayaran: ${getPaymentMethodLabel(receipt.paymentMethod)} (${getPaymentStatusLabel(receipt.paymentStatus)})`,
     112,
-    y,
+    rightY,
+    { maxWidth: 80 },
   );
 
-  y += 10;
+  y = Math.max(leftY, rightY) + 10;
 
   // Table header
   pdf.setFillColor(229, 240, 234);

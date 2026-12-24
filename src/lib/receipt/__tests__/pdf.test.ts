@@ -76,4 +76,24 @@ describe("receipt PDF builder", () => {
     expect(output.byteLength).toBeGreaterThan(1000);
     expect(header).toBe("%PDF-");
   });
+
+  it("wraps long store addresses and customer names without throwing", () => {
+    const longReceipt: Receipt = {
+      ...BASE_RECEIPT,
+      customerName:
+        "Toko Sembako & Warung Kelontong Sejahtera Abadi Jaya Makmur Sentosa",
+    };
+    const longSettings: StoreSettings = {
+      ...STORE_SETTINGS,
+      storeAddress:
+        "Jl. Raya Pasar Induk Telur Ayam Negeri Blok B2 No. 189 RT 005 RW 012 Kelurahan Sumber Makmur Kecamatan Kota Baru",
+    };
+
+    const pdf = buildReceiptPdf(longReceipt, longSettings);
+    const output = pdf.output("arraybuffer");
+    const header = new TextDecoder().decode(output.slice(0, 5));
+
+    expect(output.byteLength).toBeGreaterThan(1000);
+    expect(header).toBe("%PDF-");
+  });
 });

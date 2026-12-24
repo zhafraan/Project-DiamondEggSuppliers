@@ -59,6 +59,7 @@ function KasirPosContent() {
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [failedQrisUrl, setFailedQrisUrl] = useState<string | null>(null);
   const [lastResult, setLastResult] =
     useState<CreatePosTransactionResult | null>(null);
 
@@ -245,7 +246,7 @@ function KasirPosContent() {
     (paymentMethod !== "cash" || cashCalc.isSufficient);
 
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
+    <div className="space-y-6 pb-32 md:pb-0">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
@@ -687,6 +688,34 @@ function KasirPosContent() {
                         )
                       </p>
                     )}
+                  {paymentMethod === "qris_store" &&
+                    storeSettings?.qrisImageUrl &&
+                    failedQrisUrl !== storeSettings.qrisImageUrl && (
+                      <div className="mt-3 flex flex-col items-center rounded-[10px] border border-border bg-surface p-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={storeSettings.qrisImageUrl}
+                          alt={`QRIS ${storeSettings.storeName}`}
+                          width={160}
+                          height={160}
+                          onError={() =>
+                            setFailedQrisUrl(storeSettings.qrisImageUrl ?? null)
+                          }
+                          className="h-40 w-40 rounded-[8px] object-contain"
+                        />
+                        <span className="mt-1.5 text-[11px] text-ink-muted">
+                          Tunjukkan ke pelanggan untuk scan QRIS toko
+                        </span>
+                      </div>
+                    )}
+                  {paymentMethod === "qris_store" &&
+                    storeSettings?.qrisImageUrl &&
+                    failedQrisUrl === storeSettings.qrisImageUrl && (
+                      <p className="mt-1.5 text-warning">
+                        Gambar QRIS gagal dimuat. Periksa tautan QRIS di
+                        pengaturan toko.
+                      </p>
+                    )}
                 </div>
               )}
 
@@ -719,7 +748,15 @@ function KasirPosContent() {
           </div>
 
           {/* Mobile Sticky Bottom CTA Bar di atas BottomNav */}
-          <div className="fixed inset-x-0 bottom-[62px] z-30 border-t border-border bg-surface px-4 py-3 md:hidden">
+          <div className="fixed inset-x-0 bottom-[calc(61px+env(safe-area-inset-bottom))] z-30 border-t border-border bg-surface px-4 py-3 md:hidden">
+            {formError && (
+              <p
+                role="alert"
+                className="mx-auto mb-2 max-w-[640px] rounded-[8px] bg-red-50 px-3 py-1.5 text-xs font-medium text-danger"
+              >
+                {formError}
+              </p>
+            )}
             <div className="mx-auto flex max-w-[640px] items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium text-ink-muted">

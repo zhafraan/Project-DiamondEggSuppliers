@@ -48,7 +48,7 @@ export function parseStoreSettings(
       data.freeDeliveryMinKg >= 0
         ? data.freeDeliveryMinKg
         : 0,
-    allowManualDeliveryFee: data.allowManualDeliveryFee !== false,
+    allowManualDeliveryFee: data.allowManualDeliveryFee === true,
     bankName: typeof data.bankName === "string" ? data.bankName.trim() : "",
     bankAccountNumber:
       typeof data.bankAccountNumber === "string"
