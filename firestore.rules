@@ -37,44 +37,57 @@ service cloud.firestore {
         && getUserData().role == 'karyawan';
     }
 
+    function isActiveUser() {
+      return hasUserDoc()
+        && getUserData().isActive == true;
+    }
+
     function isActiveStaff() {
       return isOwner() || isAdmin() || isKaryawan();
     }
 
+    function isNonNegativeIfPresent(data, field) {
+      return !(field in data)
+        || (data[field] is number && data[field] >= 0);
+    }
+
     // Produk utama: baca publik untuk etalase real-time
     // Tulis: Admin/Owner penuh; Karyawan hanya stok & HPP (dilarang ubah harga);
-    // Pembeli login hanya boleh mengurangi stok saat checkout atomik.
+    // Pembeli aktif hanya boleh mengurangi stok saat checkout atomik.
     match /products/{productId} {
       allow read: if true;
       allow create: if isAdminOrOwner();
       allow update: if (
           isAdminOrOwner()
+          && request.resource.data.stockInKg is number
           && request.resource.data.stockInKg >= 0
-          && request.resource.data.reservedStockKg >= 0
+          && request.resource.data.pricePerKg is number
           && request.resource.data.pricePerKg >= 0
+          && request.resource.data.pricePerCrate is number
           && request.resource.data.pricePerCrate >= 0
+          && isNonNegativeIfPresent(request.resource.data, 'latestCostPerKg')
+          && isNonNegativeIfPresent(request.resource.data, 'minStockThresholdKg')
         )
         || (
           isKaryawan()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'stockInKg',
-            'reservedStockKg',
             'latestCostPerKg',
             'updatedAt'
           ])
+          && request.resource.data.stockInKg is number
           && request.resource.data.stockInKg >= 0
-          && request.resource.data.reservedStockKg >= 0
+          && isNonNegativeIfPresent(request.resource.data, 'latestCostPerKg')
         )
         || (
-          isSignedIn()
+          isActiveUser()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'stockInKg',
-            'reservedStockKg',
             'updatedAt'
           ])
+          && request.resource.data.stockInKg is number
           && request.resource.data.stockInKg >= 0
           && request.resource.data.stockInKg <= resource.data.stockInKg
-          && request.resource.data.reservedStockKg >= 0
         );
       allow delete: if false;
     }
@@ -86,10 +99,10 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Profil user: baca oleh diri sendiri atau staff aktif
+    // Profil user: baca oleh diri sendiri atau Owner/Admin (Karyawan tidak boleh membaca daftar user)
     // Customer hanya boleh membuat profilnya sendiri dengan role='customer' & tidak bisa eskalasi role
     match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isActiveStaff());
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdminOrOwner());
       allow create: if (
           isSignedIn()
           && request.auth.uid == userId
@@ -104,12 +117,17 @@ service cloud.firestore {
       allow update: if (
           isSignedIn()
           && request.auth.uid == userId
+          && resource.data.isActive == true
           && request.resource.data.role == resource.data.role
           && request.resource.data.isActive == resource.data.isActive
         )
-        || isOwner()
+        || (
+          isOwner()
+          && request.auth.uid != userId
+        )
         || (
           isAdmin()
+          && request.auth.uid != userId
           && resource.data.role in ['karyawan', 'customer']
           && request.resource.data.role in ['karyawan', 'customer']
         );
@@ -129,11 +147,11 @@ service cloud.firestore {
           && request.resource.data.totalAmount >= 0
         )
         || (
-          isSignedIn()
+          isActiveUser()
           && request.resource.data.channel == 'online'
           && request.resource.data.customerId == request.auth.uid
           && request.resource.data.paymentStatus == 'pending'
-          && request.resource.data.orderStatus in ['confirmed', 'waiting_payment']
+          && request.resource.data.orderStatus == 'confirmed'
           && request.resource.data.totalWeightKg > 0
           && request.resource.data.totalAmount >= 0
         );
@@ -161,7 +179,7 @@ service cloud.firestore {
         resource.data.customerId == request.auth.uid || isActiveStaff()
       );
       allow create: if isActiveStaff()
-        || (isSignedIn() && request.resource.data.customerId == request.auth.uid);
+        || (isActiveUser() && request.resource.data.customerId == request.auth.uid);
       allow update: if isAdminOrOwner()
         || (
           isKaryawan()
@@ -189,7 +207,7 @@ service cloud.firestore {
           && request.resource.data.type in ['IN', 'OUT_SALE_KIOS', 'OUT_SALE_ONLINE', 'DAMAGED']
         )
         || (
-          isSignedIn()
+          isActiveUser()
           && request.resource.data.actorId == request.auth.uid
           && request.resource.data.type == 'OUT_SALE_ONLINE'
           && request.resource.data.changeKg < 0
@@ -220,7 +238,7 @@ service cloud.firestore {
         || (isActiveStaff() && resource.data.recipientRole == getUserData().role)
         || (isActiveStaff() && resource.data.recipientRole == 'staff')
       );
-      allow create: if isSignedIn();
+      allow create: if isActiveUser();
       allow update: if isSignedIn()
         && (
           resource.data.recipientId == request.auth.uid
@@ -229,15 +247,6 @@ service cloud.firestore {
         )
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead'])
         && request.resource.data.isRead == true;
-      allow delete: if false;
-    }
-
-    // Reservasi soft-reserve (Tahap 5)
-    match /stock_reservations/{reservationId} {
-      allow read: if isSignedIn() && (
-        resource.data.customerId == request.auth.uid || isActiveStaff()
-      );
-      allow create, update: if isActiveStaff();
       allow delete: if false;
     }
 

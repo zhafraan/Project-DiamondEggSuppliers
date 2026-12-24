@@ -12,7 +12,6 @@ export interface UserProfile {
   authProvider: "google" | "password";
   role: UserRole;
   isActive: boolean;
-  fcmTokens: string[];
   createdAt: string;
   updatedAt: string;
 }
@@ -24,7 +23,6 @@ export interface Product {
   name: string;
   sku: string;
   stockInKg: number;
-  reservedStockKg: number;
   crateWeightKg: number;
   pricePerKg: number;
   pricePerCrate: number;
@@ -36,20 +34,9 @@ export interface Product {
 
 export type OrderChannel = "kios_pos" | "online";
 export type DeliveryMethod = "walk_in" | "pickup" | "delivery";
-export type PaymentMethod =
-  | "cash"
-  | "transfer"
-  | "qris_store"
-  | "cod"
-  | "midtrans";
-export type PaymentStatus =
-  | "pending"
-  | "paid"
-  | "failed"
-  | "expired"
-  | "voided";
+export type PaymentMethod = "cash" | "transfer" | "qris_store" | "cod";
+export type PaymentStatus = "pending" | "paid" | "voided";
 export type OrderStatus =
-  | "waiting_payment"
   | "confirmed"
   | "processing"
   | "ready"
@@ -150,7 +137,7 @@ export interface StockLog {
 
 export interface SalesSummary {
   id: string;
-  periodType: "daily" | "monthly" | "yearly";
+  periodType: "daily" | "monthly";
   periodKey: string;
   totalRevenue: number;
   totalCogs: number;
@@ -170,7 +157,7 @@ export interface NotificationItem {
   id: string;
   recipientId?: string;
   recipientRole: UserRole | "staff";
-  type: "new_order" | "payment_success" | "order_status" | "low_stock";
+  type: "new_order" | "order_status" | "low_stock";
   title: string;
   message: string;
   referenceId: string;
@@ -199,16 +186,10 @@ export interface StoreSettings {
   defaultDeliveryFee: number;
   freeDeliveryMinKg: number;
   allowManualDeliveryFee: boolean;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountHolder?: string;
+  qrisImageUrl?: string;
   bootstrapped: boolean;
   updatedAt: string;
-}
-
-export interface StockReservation {
-  id: string;
-  orderId: string;
-  productId: string;
-  weightKg: number;
-  status: "active" | "converted" | "released";
-  expiresAt: string;
-  createdAt: string;
 }

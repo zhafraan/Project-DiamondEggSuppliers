@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import {
   CheckCircle2,
   Clock,
@@ -7,6 +8,9 @@ import {
   Store,
   TrendingUp,
 } from "lucide-react";
+import { BottomNav } from "@/components/layout/BottomNav";
+import { HeaderAuthActions } from "@/components/storefront/HeaderAuthActions";
+import { LiveSystemPanel } from "@/components/storefront/LiveSystemPanel";
 import { isFirebaseClientConfigured } from "@/lib/firebase/client";
 
 export const dynamic = "force-dynamic";
@@ -22,14 +26,14 @@ const FEATURE_TILES = [
   {
     title: "Kasir Kios & Order Online",
     detail:
-      "Melayani penjualan kios (tunai, transfer, QRIS) dan pemesanan online ambil atau antar.",
+      "Penjualan kios preset 1-tap serta pemesanan online COD atau Transfer dan QRIS toko.",
     icon: Store,
     blockClass: "bg-surface-subtle text-primary",
   },
   {
     title: "HPP Modal & Catat Susut",
     detail:
-      "Rekap omzet, estimasi laba kotor, kerugian telur pecah, dan laba bersih per periode.",
+      "Catat stok masuk plus harga modal terakhir dan hitung kerugian telur pecah otomatis.",
     icon: TrendingUp,
     blockClass: "bg-primary text-canvas",
   },
@@ -66,40 +70,32 @@ const ROADMAP_STAGES = [
     stage: "Tahap 0 & 1",
     title: "Fondasi Next.js, Firebase Spark & Logika Domain",
     detail:
-      "PRD v2.0, Design System, Firestore Rules per-role (Full Client SDK), unit test konversi kg/peti (1 peti = 10 kg), dan HPP modal terakhir.",
-    status: "Aktif",
+      "PRD v2.1 Full Client SDK, Design System Diamond Egg Suppliers, Firestore Rules per-role, unit test konversi kg/peti (1 peti = 10 kg), dan HPP modal terakhir.",
+    status: "Selesai",
     done: true,
   },
   {
     stage: "Tahap 2",
-    title: "Autentikasi Multi-Role & Stok Real-Time",
+    title: "Autentikasi Multi-Role, Mobilitas 1-Tangan & Stok Real-Time",
     detail:
-      "Login Google pembeli (+ wajib Nama & No. HP), login staff, restock (+ HPP), catat telur pecah/susut, dan mutasi stok.",
+      "Login Google pembeli (+ wajib Nama & No. HP), login staff, daftar user, Bottom Nav 1-tangan, Offline Banner, restock (+ HPP), catat telur pecah/susut, dan mutasi stok.",
+    status: "Aktif",
+    done: true,
+  },
+  {
+    stage: "Tahap 3",
+    title: "Kasir Kios (POS), Pemesanan Online, Kartu Kurir & Nota PDF/WA",
+    detail:
+      "Kasir cepat preset 1-tap, etalase + Pesan Cepat WA, checkout COD dan Transfer/QRIS toko, kartu kurir lapangan, void khusus Admin/Owner, dan nota PDF + WhatsApp.",
     status: "Berikutnya",
     done: false,
   },
   {
-    stage: "Tahap 3",
-    title: "Kasir Kios (POS), Pemesanan Online & Nota PDF/WA",
-    detail:
-      "Kasir tablet/HP untuk transaksi kg dan peti, order online COD (ambil/antar), void khusus Admin/Owner, dan nota digital PDF + WhatsApp.",
-    status: "Terjadwal",
-    done: false,
-  },
-  {
     stage: "Tahap 4",
-    title: "Laporan Harian/Bulanan/Tahunan & Notifikasi Firebase",
+    title: "Laporan Harian/Bulanan/Custom + CSV & Notifikasi In-App",
     detail:
-      "Rekap omzet kios vs online, estimasi laba kotor, kerugian susut, laba bersih, export laporan, lonceng real-time, dan FCM Web Push.",
+      "Rekap omzet kios vs online, HPP, laba kotor, kerugian susut, laba bersih, export CSV, tab log sensitif, lonceng notifikasi real-time, dan pengaturan rekening/QRIS toko.",
     status: "Terjadwal",
-    done: false,
-  },
-  {
-    stage: "Tahap 5",
-    title: "Midtrans Sandbox & Soft Reserve 30 Menit",
-    detail:
-      "Panduan setup Midtrans Sandbox, pembayaran online Snap (QRIS/VA/E-Wallet), webhook SHA-512, dan lazy-release stok 30 menit.",
-    status: "Tahap Akhir",
     done: false,
   },
 ];
@@ -108,10 +104,10 @@ export default function HomePage() {
   const clientReady = isFirebaseClientConfigured();
 
   return (
-    <div className="min-h-screen flex flex-col bg-canvas text-ink">
+    <div className="flex min-h-screen flex-col bg-canvas pb-20 text-ink md:pb-0">
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <Link href="/" className="flex min-h-[44px] items-center gap-3">
             <Image
               src="/images/diamond-egg-mark.jpg"
               alt="Logo Diamond Egg Suppliers"
@@ -125,123 +121,51 @@ export default function HomePage() {
                 Diamond Egg Suppliers
               </p>
               <p className="text-xs text-ink-muted">
-                Fondasi Tahap 1, Next.js dan Firebase Spark
+                Stok Telur Real-Time &amp; Operasional Kios
               </p>
             </div>
-          </div>
+          </Link>
 
-          <nav aria-label="Navigasi utama" className="flex items-center gap-3">
-            <a
-              href="#panduan-setup"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
-            >
-              Panduan Setup
-            </a>
-            <a
-              href="/api/health"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-primary-hover"
-            >
-              Cek Status API
-            </a>
-          </nav>
+          <HeaderAuthActions />
         </div>
       </header>
 
       <main id="main-content" className="flex-1">
-        <section className="mx-auto max-w-[1200px] px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20">
+        <section className="mx-auto max-w-[1200px] px-4 pt-10 pb-14 sm:px-6 sm:pt-14 sm:pb-20">
           <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-7">
-              <h1 className="font-display text-[36px] font-bold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[48px] lg:text-[56px]">
-                Sistem pasokan telur real-time, siap dikonfigurasi.
+              <h1 className="font-display text-[34px] font-bold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[48px] lg:text-[56px]">
+                Pasokan telur ayam negeri, tercatat real-time setiap kilogram.
               </h1>
               <p className="mt-5 max-w-xl text-base leading-[1.6] text-ink-muted sm:text-lg">
-                Telur Ayam Negeri eceran per kg dan grosir per peti (1 peti = 10
-                kg). Dibangun untuk kasir kios tablet maupun HP, pemesanan
-                online pelanggan, serta laporan HPP modal dan kerugian telur
-                pecah.
+                Melayani pembelian eceran mulai 0,5 kg dan grosir per peti (1
+                peti = 10 kg). Terintegrasi langsung dengan portal staff untuk
+                stok masuk, pencatatan telur pecah, dan kontrol harga.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <a
-                  href="#panduan-setup"
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link
+                  href="/login"
                   className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-primary-hover"
                 >
-                  Mulai Setup Firebase
-                </a>
-                <a
-                  href="/api/health"
+                  Masuk Pembeli (Google)
+                </Link>
+                <Link
+                  href="/staff/login"
                   className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
                 >
-                  Cek Status API
-                </a>
+                  Masuk Portal Staff
+                </Link>
               </div>
             </div>
 
-            <div className="rounded-[24px] bg-deep-dark p-6 text-canvas sm:p-8 lg:col-span-5">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-white">
-                    Status Sistem Saat Ini
-                  </h2>
-                  <p className="mt-1 text-sm text-ink-dark-muted">
-                    Pembacaan langsung konfigurasi proyek
-                  </p>
-                </div>
-              </div>
-
-              <dl className="mt-6 divide-y divide-white/12">
-                <div className="py-4 first:pt-0">
-                  <dt className="text-xs font-medium text-ink-dark-muted">
-                    Firebase Client SDK
-                  </dt>
-                  <dd className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`inline-flex items-center rounded-full px-3 py-1 font-mono text-xs font-medium ${
-                        clientReady
-                          ? "bg-surface-subtle text-primary"
-                          : "bg-warning-wash text-warning"
-                      }`}
-                    >
-                      {clientReady ? "TERKONFIGURASI" : "MENUNGGU .env"}
-                    </span>
-                  </dd>
-                  <p className="mt-2 text-xs leading-relaxed text-ink-dark-muted">
-                    Login Google pembeli, Staff Auth, dan pembaruan stok live.
-                  </p>
-                </div>
-
-                <div className="py-4">
-                  <dt className="text-xs font-medium text-ink-dark-muted">
-                    Mode Firebase
-                  </dt>
-                  <dd className="mt-1.5 font-mono text-sm font-medium text-surface-subtle">
-                    FULL CLIENT SDK
-                  </dd>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-dark-muted">
-                    Transaksi stok atomik dan proteksi role berjalan via Client
-                    SDK dan Firestore Rules.
-                  </p>
-                </div>
-
-                <div className="pt-4">
-                  <dt className="text-xs font-medium text-ink-dark-muted">
-                    Satuan &amp; Target Perangkat
-                  </dt>
-                  <dd className="mt-1.5 font-mono text-xs font-medium text-white">
-                    1 PETI = 10 KG · MOBILE, TABLET, DESKTOP
-                  </dd>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-dark-muted">
-                    Touch target minimal 44px untuk etalase dan kasir kios.
-                  </p>
-                </div>
-              </dl>
-            </div>
+            <LiveSystemPanel initialClientReady={clientReady} />
           </div>
         </section>
 
         <section
           aria-label="Fitur utama sistem"
-          className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 sm:pb-20"
+          className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-20"
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURE_TILES.map((item) => {
@@ -271,11 +195,11 @@ export default function HomePage() {
 
         <section
           id="panduan-setup"
-          className="mx-auto max-w-[1200px] px-4 pb-20 sm:px-6 sm:pb-24"
+          className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 sm:pb-24"
         >
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8 lg:col-span-5">
-              <h2 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">
+              <h2 className="font-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[28px]">
                 Langkah Aktivasi Firebase Spark
               </h2>
               <p className="mt-3 text-sm leading-[1.5] text-ink-muted">
@@ -304,7 +228,7 @@ export default function HomePage() {
             </div>
 
             <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8 lg:col-span-7">
-              <h2 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">
+              <h2 className="font-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[28px]">
                 Peta Tahapan Pengembangan
               </h2>
 
@@ -368,24 +292,29 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-6">
-            <a
-              href="#panduan-setup"
+            <Link
+              href="/login"
               className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
             >
-              Panduan Setup
-            </a>
+              Login Pembeli
+            </Link>
+            <Link
+              href="/staff/login"
+              className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
+            >
+              Portal Staff
+            </Link>
             <a
               href="/api/health"
               className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
             >
-              Cek Status API
+              Status API
             </a>
-            <span className="font-mono text-xs text-ink-dark-muted">
-              Tahap 0 dan Tahap 1 Terpasang
-            </span>
           </div>
         </div>
       </footer>
+
+      <BottomNav variant="public" />
     </div>
   );
 }
