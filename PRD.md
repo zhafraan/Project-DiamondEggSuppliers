@@ -388,3 +388,48 @@ erDiagram
 4. **Tahap 3 — Menu Kasir Kios (POS), Pemesanan Online (COD + Antar), & Nota Digital (PDF + WA)**: POS Tablet/Mobile/Desktop, checkout online COD, antrean pesanan + ongkir manual + void Admin/Owner, serta halaman nota bertoken (unduh PDF standar + kirim WhatsApp).
 5. **Tahap 4 — Laporan Harian/Bulanan/Tahunan, Notifikasi Firebase, & Audit Log**: Dashboard laporan (Omzet, HPP, Laba Kotor, Susut Pecah, Laba Bersih) + export CSV/PDF, lonceng notifikasi real-time + FCM Web Push, audit log, dan pengaturan toko.
 6. **Tahap 5 (Tahap Akhir) — Panduan Setup Midtrans Sandbox & Menu Pembayaran Online**: Panduan setup Midtrans Sandbox, Soft Reserve 30 menit (lazy-release), Midtrans Snap Create API, dan Webhook SHA-512 idempotent.
+
+---
+
+## 7. Standar Git Workflow, Branching & Aturan Commit
+
+Seluruh pengembangan fitur dan perbaikan pada proyek ini wajib mengikuti standar Git berikut agar riwayat perubahan rapi, mudah ditinjau, dan mudah dilacak per fitur maupun per file.
+
+### 7.1 Aturan Branching
+1. **Satu Branch per Fitur / Perbaikan:**
+   - Setiap pengembangan fitur baru atau perbaikan wajib dikerjakan di branch terpisah dari `main` (tidak langsung commit fitur besar ke `main`).
+   - Jika beberapa perubahan atau sub-fitur **masih berkaitan erat** dalam satu fitur/ruang lingkup yang sama, diperbolehkan tetap dikerjakan pada **branch yang sama**.
+2. **Konvensi Penamaan Branch:**
+   - **`feat/<nama-fitur>`** — digunakan untuk pengembangan fitur baru (contoh: `feat/auth-multi-role`, `feat/stok-realtime`, `feat/kasir-pos`, `feat/nota-pdf-wa`).
+   - **`fix/<nama-perbaikan>`** — digunakan untuk perbaikan bug, koreksi perilaku fitur, atau penyesuaian atas fitur yang sudah ada (contoh: `fix/kalkulasi-ongkir`, `fix/firestore-rules-karyawan`, `fix/validasi-stok-peti`).
+   - Gunakan huruf kecil (*lowercase*) dan tanda hubung (`-`) sebagai pemisah kata.
+
+### 7.2 Aturan Commit Message (Wajib untuk Semua Commit)
+Setiap commit wajib memiliki **Header** dan **Body** yang lengkap dengan pembagian tanggung jawab sebagai berikut:
+
+1. **Header (Baris Pertama) — Hanya untuk Scope Branch/Fitur:**
+   - Header hanya merangkum konteks pekerjaan pada level **branch/fitur/perbaikan** (misalnya `feat(<scope>): <ringkasan>` atau `fix(<scope>): <ringkasan>`).
+   - **Jangan** membuat header per file atau menaruh daftar nama file di bagian header.
+2. **Body — Wajib Lengkap per File (Tanpa Header per File):**
+   - Seluruh rincian perubahan **per file** wajib ditulis lengkap di dalam **body** commit (cukup di body saja, tidak memakai header per file).
+   - Cantumkan setiap file yang ditambah, diubah, atau dihapus beserta penjelasan ringkas namun jelas mengenai apa yang berubah dan tujuannya.
+   - Pisahkan Header dan Body dengan 1 baris kosong.
+
+### 7.3 Contoh Format Commit yang Benar
+
+**Contoh pada branch `feat/stok-realtime`:**
+```text
+feat(stok): tambah halaman manajemen stok real-time dan catat telur pecah
+
+- src/app/dashboard/stok/page.tsx: menambah tampilan stok real-time (kg dan ekuivalen peti 10 kg), form restock + HPP modal terakhir, dan form cepat catat telur pecah/susut.
+- src/lib/firebase/stock-service.ts: menambah fungsi Firestore runTransaction untuk restock (IN) dan catat susut (DAMAGED) secara atomik serta mencatat stock_logs.
+- src/types/api.ts: menambah skema validasi Zod untuk input restock dan input telur pecah/susut.
+```
+
+**Contoh pada branch `fix/kalkulasi-ongkir`:**
+```text
+fix(pesanan): perbaiki perhitungan gratis ongkir untuk pesanan peti
+
+- src/lib/domain/pricing.ts: memperbaiki pengecekan freeDeliveryMinKg agar menggunakan totalWeightKg hasil konversi peti (1 peti = 10 kg), bukan jumlah qty mentah.
+- src/lib/domain/__tests__/pricing.test.ts: menambah unit test skenario gratis ongkir untuk pembelian 3 peti (30 kg).
+```
