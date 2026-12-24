@@ -1,20 +1,26 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #FAF7F2;
-  --color-surface: #FFFFFF;
-  --color-surface-subtle: #F3EDE2;
-  --color-ink: #1F1B16;
-  --color-ink-muted: #5C544B;
-  --color-primary: #B84D14;
-  --color-primary-hover: #963D0E;
-  --color-secondary: #1E6B45;
-  --color-warning: #9A5B06;
-  --color-danger: #B91C1C;
-  --color-border: #E4DDD2;
+  --color-canvas: #f6f4ea;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #e5f0ea;
+  --color-primary: #015b34;
+  --color-primary-hover: #004024;
+  --color-deep-dark: #004024;
+  --color-accent: #d99b26;
+  --color-ink: #111f18;
+  --color-ink-muted: #4b5e54;
+  --color-ink-dark-muted: #a7c7b7;
+  --color-border: #d5e2da;
+  --color-warning: #8a5a0a;
+  --color-warning-wash: #fff8e6;
+  --color-danger: #b91c1c;
 
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --shadow-control: 0 1px 2px 0 rgba(0, 64, 36, 0.08);
 }
 
 @layer base {
@@ -31,10 +37,18 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
   a[href],
   button:not(:disabled),
   select:not(:disabled),
-  summary {
+  summary,
+  label[for] {
     cursor: pointer;
   }
 
@@ -46,6 +60,17 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
