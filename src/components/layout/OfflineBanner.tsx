@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Wifi, WifiOff, X } from "lucide-react";
+import {
+  getFirestoreSyncIssueSnapshot,
+  getServerFirestoreSyncIssueSnapshot,
+  subscribeFirestoreSyncIssue,
+} from "@/lib/firebase/network-status";
 
 function subscribeOnlineStatus(callback: () => void) {
   window.addEventListener("online", callback);
@@ -21,22 +26,28 @@ function getServerOnlineSnapshot() {
 }
 
 export function OfflineBanner() {
-  const isOnline = useSyncExternalStore(
+  const browserOnline = useSyncExternalStore(
     subscribeOnlineStatus,
     getOnlineSnapshot,
     getServerOnlineSnapshot,
   );
-  const wasOfflineRef = useRef(false);
+  const firestoreSyncIssue = useSyncExternalStore(
+    subscribeFirestoreSyncIssue,
+    getFirestoreSyncIssueSnapshot,
+    getServerFirestoreSyncIssueSnapshot,
+  );
+  const isConnected = browserOnline && !firestoreSyncIssue;
+  const wasDisconnectedRef = useRef(false);
   const [showReconnected, setShowReconnected] = useState(false);
 
   useEffect(() => {
-    if (!isOnline) {
-      wasOfflineRef.current = true;
+    if (!isConnected) {
+      wasDisconnectedRef.current = true;
       return;
     }
 
-    if (wasOfflineRef.current) {
-      wasOfflineRef.current = false;
+    if (wasDisconnectedRef.current) {
+      wasDisconnectedRef.current = false;
       const showTimer = window.setTimeout(() => {
         setShowReconnected(true);
       }, 0);
@@ -48,9 +59,9 @@ export function OfflineBanner() {
         window.clearTimeout(hideTimer);
       };
     }
-  }, [isOnline]);
+  }, [isConnected]);
 
-  if (!isOnline) {
+  if (!isConnected) {
     return (
       <div
         role="status"
@@ -60,8 +71,9 @@ export function OfflineBanner() {
         <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-2.5 text-sm font-medium sm:px-6">
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           <p className="leading-snug">
-            Koneksi internet terputus. Data stok real-time dan penyimpanan akan
-            disinkronkan kembali saat sinyal tersedia.
+            {!browserOnline
+              ? "Koneksi internet terputus. Data stok real-time dan penyimpanan akan disinkronkan kembali saat sinyal tersedia."
+              : "Sinkronisasi ke server Firebase terganggu. Periksa koneksi internet Anda sebelum menyimpan transaksi."}
           </p>
         </div>
       </div>
@@ -75,7 +87,7 @@ export function OfflineBanner() {
         aria-live="polite"
         className="sticky top-0 z-50 border-b border-border bg-surface-subtle text-primary"
       >
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-2 text-sm font-medium sm:px-6">
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-1.5 text-sm font-medium sm:px-6">
           <div className="flex items-center gap-2.5">
             <Wifi className="h-4 w-4 shrink-0" aria-hidden="true" />
             <p>Koneksi internet kembali terhubung. Sinkronisasi data aktif.</p>
@@ -84,7 +96,7 @@ export function OfflineBanner() {
             type="button"
             onClick={() => setShowReconnected(false)}
             aria-label="Tutup pemberitahuan koneksi"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-primary transition-colors hover:bg-primary/10"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] text-primary transition-colors hover:bg-primary/10"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

@@ -101,7 +101,7 @@ export function StockLogHistory({
               type="button"
               onClick={() => setActiveFilter(option.id)}
               aria-pressed={activeFilter === option.id}
-              className={`min-h-[40px] rounded-[8px] px-3 text-xs font-semibold transition-colors ${
+              className={`min-h-[44px] rounded-[8px] px-3 text-xs font-semibold transition-colors ${
                 activeFilter === option.id
                   ? "bg-primary text-white"
                   : "border border-border bg-surface text-ink hover:bg-surface-subtle"

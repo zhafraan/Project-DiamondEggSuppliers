@@ -19,7 +19,11 @@ import {
   canManageUsers,
   getRoleLabel,
 } from "@/lib/domain/roles";
-import { formatStockDisplay, isLowStock } from "@/lib/domain/stock";
+import {
+  formatKgNumber,
+  formatStockDisplay,
+  isLowStock,
+} from "@/lib/domain/stock";
 import { subscribeMainProduct } from "@/lib/firebase/stock-service";
 import type { Product } from "@/types/domain";
 
@@ -123,7 +127,7 @@ function DashboardOverviewContent() {
                 {product.stockInKg <= 0
                   ? "Stok Habis"
                   : lowStock
-                    ? `Menipis (batas ${product.minStockThresholdKg} kg)`
+                    ? `Menipis (batas ${formatKgNumber(product.minStockThresholdKg)} kg)`
                     : "Stok Aman"}
               </span>
             </span>

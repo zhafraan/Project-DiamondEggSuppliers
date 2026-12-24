@@ -11,6 +11,27 @@ export function roundKg(value: number): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
+export function parseDecimalInput(raw: string): number | null {
+  const cleaned = raw.trim().replace(/\s+/g, "");
+  if (!cleaned) {
+    return null;
+  }
+  if (!/^\d+([.,]\d+)?$/.test(cleaned)) {
+    return null;
+  }
+  const parsed = Number(cleaned.replace(",", "."));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function parseWholeNumberInput(raw: string): number | null {
+  const cleaned = raw.trim().replace(/\s+/g, "");
+  if (!cleaned || !/^\d+$/.test(cleaned)) {
+    return null;
+  }
+  const parsed = Number(cleaned);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
 export function convertToKg(
   unitType: UnitType,
   quantity: number,

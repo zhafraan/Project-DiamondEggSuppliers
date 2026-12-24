@@ -104,7 +104,7 @@ export function BottomNav({ variant }: BottomNavProps) {
   return (
     <nav
       aria-label="Navigasi cepat satu tangan"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/98 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul
         className="mx-auto grid max-w-[640px] gap-1 px-2 py-1.5"

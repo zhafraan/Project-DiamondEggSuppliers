@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
+  Lock,
   LogOut,
   Phone,
   ShieldCheck,
@@ -21,7 +22,14 @@ import {
 } from "@/lib/firebase/auth-service";
 
 export default function CustomerLoginPage() {
-  const { firebaseUser, profile, loading, isConfigured, signOut } = useAuth();
+  const {
+    firebaseUser,
+    profile,
+    loading,
+    error: authError,
+    isConfigured,
+    signOut,
+  } = useAuth();
   const [googleBusy, setGoogleBusy] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -31,11 +39,17 @@ export default function CustomerLoginPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isStaff = Boolean(profile && isStaffRole(profile.role));
+  const isInactiveAccount = Boolean(firebaseUser && profile && !profile.isActive);
   const needsProfileCompletion = Boolean(
-    firebaseUser && profile && !isStaff && (!profile.phoneCompleted || editingProfile),
+    firebaseUser &&
+      !isInactiveAccount &&
+      !isStaff &&
+      (!profile || !profile.phoneCompleted || editingProfile),
   );
-  const effectiveNameInput = nameDraft ?? profile?.name ?? "";
+  const effectiveNameInput =
+    nameDraft ?? profile?.name ?? firebaseUser?.displayName ?? "";
   const effectivePhoneInput = phoneDraft ?? profile?.phone ?? "";
+  const activeErrorMessage = errorMessage ?? authError;
 
   async function handleGoogleLogin() {
     setErrorMessage(null);
@@ -66,7 +80,7 @@ export default function CustomerLoginPage() {
 
   async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!firebaseUser || !profile) return;
+    if (!firebaseUser) return;
 
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -75,6 +89,7 @@ export default function CustomerLoginPage() {
       await completeCustomerProfile(firebaseUser.uid, {
         name: effectiveNameInput,
         phone: effectivePhoneInput,
+        email: firebaseUser.email ?? "",
       });
       setNameDraft(null);
       setPhoneDraft(null);
@@ -125,16 +140,20 @@ export default function CustomerLoginPage() {
       >
         <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8">
           <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">
-            {needsProfileCompletion
-              ? "Lengkapi Nama & No. WhatsApp"
-              : firebaseUser && profile
-                ? "Profil Akun Pembeli"
-                : "Masuk Pembeli dengan Google"}
+            {isInactiveAccount
+              ? "Akun Sedang Nonaktif"
+              : needsProfileCompletion
+                ? "Lengkapi Nama & No. WhatsApp"
+                : firebaseUser && profile
+                  ? "Profil Akun Pembeli"
+                  : "Masuk Pembeli dengan Google"}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            {needsProfileCompletion
-              ? "Nomor HP Indonesia dibutuhkan untuk pengiriman nota digital PDF dan koordinasi pengantaran pesanan."
-              : "Cukup 1 klik menggunakan akun Google untuk memesan telur online dan menyimpan riwayat nota Anda."}
+            {isInactiveAccount
+              ? "Akun Anda saat ini dinonaktifkan oleh pengelola toko. Hubungi admin toko untuk bantuan aktivasi."
+              : needsProfileCompletion
+                ? "Nomor HP Indonesia dibutuhkan untuk pengiriman nota digital PDF dan koordinasi pengantaran pesanan."
+                : "Cukup 1 klik menggunakan akun Google untuk memesan telur online dan menyimpan riwayat nota Anda."}
           </p>
 
           {!isConfigured && (
@@ -150,13 +169,13 @@ export default function CustomerLoginPage() {
             </div>
           )}
 
-          {errorMessage && (
+          {activeErrorMessage && (
             <div
               role="alert"
               className="mt-5 flex items-start gap-2.5 rounded-[12px] border border-danger/30 bg-red-50 p-3.5 text-sm text-danger"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <p>{errorMessage}</p>
+              <p>{activeErrorMessage}</p>
             </div>
           )}
 
@@ -207,7 +226,36 @@ export default function CustomerLoginPage() {
             </div>
           )}
 
-          {isConfigured && !loading && firebaseUser && profile && isStaff && (
+          {isConfigured && !loading && isInactiveAccount && profile && (
+            <div className="mt-6 space-y-4">
+              <div className="flex items-start gap-3 rounded-[16px] border border-danger/30 bg-red-50 p-4 text-sm text-danger">
+                <Lock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">Akses Akun Dinonaktifkan</p>
+                  <p className="mt-1 text-xs leading-relaxed">
+                    Akun {profile.email || profile.name} tidak dapat digunakan
+                    untuk pemesanan sampai diaktifkan kembali oleh Owner atau
+                    Admin.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-[8px] bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Keluar dari Akun</span>
+              </button>
+            </div>
+          )}
+
+          {isConfigured &&
+            !loading &&
+            !isInactiveAccount &&
+            firebaseUser &&
+            profile &&
+            isStaff && (
             <div className="mt-6 space-y-4">
               <div className="rounded-[16px] bg-surface-subtle p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-primary">
@@ -241,8 +289,8 @@ export default function CustomerLoginPage() {
 
           {isConfigured &&
             !loading &&
+            !isInactiveAccount &&
             firebaseUser &&
-            profile &&
             !isStaff &&
             needsProfileCompletion && (
               <form
@@ -309,13 +357,22 @@ export default function CustomerLoginPage() {
                   >
                     {savingProfile ? "Menyimpan..." : "Simpan Profil Pembeli"}
                   </button>
-                  {editingProfile && (
+                  {editingProfile ? (
                     <button
                       type="button"
                       onClick={() => setEditingProfile(false)}
                       className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
                     >
                       Batal
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void signOut()}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      <span>Keluar</span>
                     </button>
                   )}
                 </div>
@@ -324,6 +381,7 @@ export default function CustomerLoginPage() {
 
           {isConfigured &&
             !loading &&
+            !isInactiveAccount &&
             firebaseUser &&
             profile &&
             !isStaff &&

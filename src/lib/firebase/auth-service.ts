@@ -22,6 +22,10 @@ import {
   getGoogleAuthProvider,
   toIsoDateString,
 } from "./client";
+import {
+  reportFirestoreSyncError,
+  reportFirestoreSyncHealthy,
+} from "./network-status";
 
 function parseUserProfile(
   id: string,
@@ -131,9 +135,12 @@ export async function signInCustomerWithGoogle(): Promise<UserProfile> {
 
 export async function completeCustomerProfile(
   uid: string,
-  input: { name: string; phone: string },
+  input: { name: string; phone: string; email?: string },
 ): Promise<{ name: string; phone: string }> {
-  const parsed = completeCustomerProfileSchema.safeParse(input);
+  const parsed = completeCustomerProfileSchema.safeParse({
+    name: input.name,
+    phone: input.phone,
+  });
   if (!parsed.success) {
     throw new Error(parsed.error.issues[0]?.message ?? "Data profil tidak valid.");
   }
@@ -141,13 +148,32 @@ export async function completeCustomerProfile(
   const normalizedPhone = normalizeIndonesianPhone(parsed.data.phone);
   const trimmedName = parsed.data.name.trim();
   const db = getFirebaseDb();
+  const userRef = doc(db, "users", uid);
+  const existing = await getDoc(userRef);
+  const nowIso = new Date().toISOString();
 
-  await updateDoc(doc(db, "users", uid), {
-    name: trimmedName,
-    phone: normalizedPhone,
-    phoneCompleted: true,
-    updatedAt: new Date().toISOString(),
-  });
+  if (existing.exists()) {
+    await updateDoc(userRef, {
+      name: trimmedName,
+      phone: normalizedPhone,
+      phoneCompleted: true,
+      updatedAt: nowIso,
+    });
+  } else {
+    const newProfile: UserProfile = {
+      id: uid,
+      name: trimmedName,
+      phone: normalizedPhone,
+      phoneCompleted: true,
+      email: input.email?.trim() ?? "",
+      authProvider: "google",
+      role: "customer",
+      isActive: true,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    await setDoc(userRef, newProfile);
+  }
 
   return { name: trimmedName, phone: normalizedPhone };
 }
@@ -215,6 +241,9 @@ export function subscribeUserProfile(
   return onSnapshot(
     doc(db, "users", uid),
     (snapshot) => {
+      if (!snapshot.metadata.fromCache) {
+        reportFirestoreSyncHealthy();
+      }
       if (!snapshot.exists()) {
         onData(null);
         return;
@@ -227,6 +256,7 @@ export function subscribeUserProfile(
       );
     },
     (error) => {
+      reportFirestoreSyncError(error);
       onError(new Error(mapFirebaseAuthError(error)));
     },
   );

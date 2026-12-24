@@ -39,6 +39,10 @@ import {
   type UserProfile,
 } from "@/types/domain";
 import { getFirebaseDb, toIsoDateString } from "./client";
+import {
+  reportFirestoreSyncError,
+  reportFirestoreSyncHealthy,
+} from "./network-status";
 
 function parseProduct(id: string, data: Record<string, unknown>): Product {
   return {
@@ -121,6 +125,9 @@ export function subscribeMainProduct(
   return onSnapshot(
     doc(db, "products", MAIN_PRODUCT_ID),
     (snapshot) => {
+      if (!snapshot.metadata.fromCache) {
+        reportFirestoreSyncHealthy();
+      }
       if (!snapshot.exists()) {
         onData(null);
         return;
@@ -130,6 +137,7 @@ export function subscribeMainProduct(
       );
     },
     (error) => {
+      reportFirestoreSyncError(error);
       onError(
         new Error(
           error.message || "Gagal membaca data stok produk secara real-time.",
@@ -154,12 +162,16 @@ export function subscribeStockLogs(
   return onSnapshot(
     logsQuery,
     (snapshot) => {
+      if (!snapshot.metadata.fromCache) {
+        reportFirestoreSyncHealthy();
+      }
       const logs = snapshot.docs.map((item) =>
         parseStockLog(item.id, item.data() as Record<string, unknown>),
       );
       onData(logs);
     },
     (error) => {
+      reportFirestoreSyncError(error);
       onError(
         new Error(
           error.message || "Gagal memuat riwayat mutasi stok dari Firestore.",
@@ -554,6 +566,20 @@ export async function adjustStockManually({
       reason: parsed.data.reason.trim(),
       createdAt: nowIso,
     });
+
+    if (changeKg < 0 && isLowStock(stockAfterKg, product.minStockThresholdKg)) {
+      const notifRef = doc(collection(db, "notifications"));
+      tx.set(notifRef, {
+        id: notifRef.id,
+        recipientRole: "staff",
+        type: "low_stock",
+        title: "Stok Telur Menipis",
+        message: `Stok ${product.name} tersisa ${formatStockDisplay(stockAfterKg, product.crateWeightKg)} setelah penyesuaian opname.`,
+        referenceId: product.id,
+        isRead: false,
+        createdAt: nowIso,
+      });
+    }
 
     return { stockAfterKg, changeKg };
   });

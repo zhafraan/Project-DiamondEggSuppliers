@@ -64,7 +64,7 @@ Buka **Build → Firestore Database → Data → Start collection**:
 - **Fields:**
   - `id` *(string)*: `<User UID>`
   - `name` *(string)*: `"Pemilik Toko"`
-  - `phone` *(string)*: `"081234567890"`
+  - `phone` *(string)*: `"6281234567890"`
   - `phoneCompleted` *(boolean)*: `true`
   - `email` *(string)*: `"owner@tokotelur.id"` *(sesuai email di Auth)*
   - `authProvider` *(string)*: `"password"`

@@ -69,7 +69,7 @@ export function DashboardShell({
     <div className="min-h-screen bg-canvas text-ink">
       <RoleGuard allowedRoles={allowedRoles}>
         <div className="flex min-h-screen flex-col">
-          <header className="sticky top-0 z-30 border-b border-border bg-surface">
+          <header className="border-b border-border bg-surface">
             <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">
                 <Link

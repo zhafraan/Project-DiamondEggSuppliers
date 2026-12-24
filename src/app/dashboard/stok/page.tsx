@@ -27,6 +27,8 @@ import {
   formatKgNumber,
   formatStockDisplay,
   isLowStock,
+  parseDecimalInput,
+  parseWholeNumberInput,
 } from "@/lib/domain/stock";
 import {
   adjustStockManually,
@@ -131,10 +133,14 @@ function StockManagementContent() {
   }, []);
 
   // Safe live previews
+  const restockCostParsed = parseWholeNumberInput(effectiveRestockCost);
   const restockPreview = (() => {
     if (!product) return null;
-    const qty = Number(restockQty.replace(",", "."));
-    if (!Number.isFinite(qty) || qty <= 0) return null;
+    const qty =
+      restockUnit === "crate"
+        ? parseWholeNumberInput(restockQty)
+        : parseDecimalInput(restockQty);
+    if (qty === null || qty <= 0) return null;
     try {
       return computeRestockResult(
         product.stockInKg,
@@ -149,8 +155,8 @@ function StockManagementContent() {
 
   const damagedPreview = (() => {
     if (!product) return null;
-    const kg = Number(damagedKgInput.replace(",", "."));
-    if (!Number.isFinite(kg) || kg <= 0) return null;
+    const kg = parseDecimalInput(damagedKgInput);
+    if (kg === null || kg <= 0) return null;
     try {
       return computeDamagedStockResult(
         product.stockInKg,
@@ -163,9 +169,9 @@ function StockManagementContent() {
   })();
 
   const adjustPreview = (() => {
-    if (!product || adjustTargetInput.trim() === "") return null;
-    const target = Number(adjustTargetInput.replace(",", "."));
-    if (!Number.isFinite(target) || target < 0) return null;
+    if (!product) return null;
+    const target = parseDecimalInput(adjustTargetInput);
+    if (target === null || target < 0) return null;
     try {
       return computeStockAdjustmentResult(product.stockInKg, target);
     } catch {
@@ -178,10 +184,33 @@ function StockManagementContent() {
     if (!profile || !product) return;
 
     setFeedback(null);
+    const quantity =
+      restockUnit === "crate"
+        ? parseWholeNumberInput(restockQty)
+        : parseDecimalInput(restockQty);
+    const costPerKg = parseWholeNumberInput(effectiveRestockCost);
+
+    if (quantity === null || quantity <= 0) {
+      setFeedback({
+        type: "error",
+        text:
+          restockUnit === "crate"
+            ? "Masukkan jumlah peti berupa bilangan bulat positif."
+            : "Masukkan jumlah kg positif (contoh: 5 atau 12,5).",
+      });
+      return;
+    }
+
+    if (costPerKg === null) {
+      setFeedback({
+        type: "error",
+        text: "Masukkan harga modal per kg berupa angka bulat non-negatif.",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const quantity = Number(restockQty.replace(",", "."));
-      const costPerKg = Number(effectiveRestockCost.replace(",", "."));
       const result = await recordStockIn({
         actor: profile,
         unitType: restockUnit,
@@ -211,9 +240,17 @@ function StockManagementContent() {
     if (!profile || !product) return;
 
     setFeedback(null);
+    const damagedKg = parseDecimalInput(damagedKgInput);
+    if (damagedKg === null || damagedKg <= 0) {
+      setFeedback({
+        type: "error",
+        text: "Masukkan berat telur pecah/susut yang valid (contoh: 0,5 atau 1,25).",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const damagedKg = Number(damagedKgInput.replace(",", "."));
       const result = await recordDamagedStock({
         actor: profile,
         damagedKg,
@@ -242,13 +279,33 @@ function StockManagementContent() {
     if (!profile || !product) return;
 
     setFeedback(null);
+    const parsedPricePerKg = parseWholeNumberInput(effectivePricePerKg);
+    const parsedPricePerCrate = parseWholeNumberInput(effectivePricePerCrate);
+    const parsedMinThreshold = parseDecimalInput(effectiveMinThreshold);
+
+    if (parsedPricePerKg === null || parsedPricePerCrate === null) {
+      setFeedback({
+        type: "error",
+        text: "Masukkan harga eceran dan harga grosir dalam angka bulat Rupiah tanpa tanda baca.",
+      });
+      return;
+    }
+
+    if (parsedMinThreshold === null) {
+      setFeedback({
+        type: "error",
+        text: "Masukkan batas peringatan stok menipis (kg) berupa angka non-negatif.",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       await updateProductPricingAndSettings({
         actor: profile,
-        pricePerKg: Number(effectivePricePerKg),
-        pricePerCrate: Number(effectivePricePerCrate),
-        minStockThresholdKg: Number(effectiveMinThreshold.replace(",", ".")),
+        pricePerKg: parsedPricePerKg,
+        pricePerCrate: parsedPricePerCrate,
+        minStockThresholdKg: parsedMinThreshold,
         isAvailable: effectiveIsAvailable,
         reason: priceReasonInput,
       });
@@ -277,9 +334,17 @@ function StockManagementContent() {
     if (!profile || !product) return;
 
     setFeedback(null);
+    const targetStockKg = parseDecimalInput(adjustTargetInput);
+    if (targetStockKg === null) {
+      setFeedback({
+        type: "error",
+        text: "Masukkan angka stok aktual hasil hitung fisik (contoh: 85 atau 85,5).",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const targetStockKg = Number(adjustTargetInput.replace(",", "."));
       const result = await adjustStockManually({
         actor: profile,
         targetStockKg,
@@ -340,6 +405,9 @@ function StockManagementContent() {
     },
   ];
   const tabs = allTabs.filter((t) => t.visible);
+  const currentTab: StockTab = tabs.some((t) => t.id === activeTab)
+    ? activeTab
+    : "restock";
 
   return (
     <div className="space-y-6">
@@ -495,7 +563,7 @@ function StockManagementContent() {
             >
               {tabs.map((tab) => {
                 const Icon = tab.icon;
-                const active = activeTab === tab.id;
+                const active = currentTab === tab.id;
                 return (
                   <button
                     key={tab.id}
@@ -519,7 +587,7 @@ function StockManagementContent() {
               })}
             </div>
 
-            {activeTab === "restock" && (
+            {currentTab === "restock" && (
               <form
                 onSubmit={(event) => void handleRestockSubmit(event)}
                 className="mt-6 grid gap-5 lg:grid-cols-12"
@@ -567,14 +635,13 @@ function StockManagementContent() {
                       </label>
                       <input
                         id="restock-qty"
-                        type="number"
-                        inputMode="decimal"
-                        step={restockUnit === "crate" ? "1" : "any"}
-                        min={restockUnit === "crate" ? "1" : "0.01"}
+                        type="text"
+                        inputMode={restockUnit === "crate" ? "numeric" : "decimal"}
                         required
                         value={restockQty}
                         onChange={(event) => setRestockQty(event.target.value)}
-                        className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums"
+                        placeholder={restockUnit === "crate" ? "Contoh: 5" : "Contoh: 12,5"}
+                        className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums placeholder:text-ink-muted/70"
                       />
                     </div>
 
@@ -587,16 +654,15 @@ function StockManagementContent() {
                       </label>
                       <input
                         id="restock-cost"
-                        type="number"
+                        type="text"
                         inputMode="numeric"
-                        min="0"
-                        step="1"
                         required
                         value={effectiveRestockCost}
                         onChange={(event) =>
                           setRestockCostDraft(event.target.value)
                         }
-                        className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums"
+                        placeholder="Contoh: 24000"
+                        className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums placeholder:text-ink-muted/70"
                       />
                     </div>
                   </div>
@@ -644,20 +710,24 @@ function StockManagementContent() {
                         <div className="flex justify-between">
                           <dt className="text-ink-muted">HPP Modal Baru</dt>
                           <dd className="font-semibold text-ink">
-                            {formatRupiah(Number(effectiveRestockCost) || 0)}/kg
+                            {restockCostParsed !== null
+                              ? `${formatRupiah(restockCostParsed)}/kg`
+                              : "Angka tidak valid"}
                           </dd>
                         </div>
                       </dl>
                     ) : (
                       <p className="mt-2 text-xs text-ink-muted">
-                        Masukkan jumlah valid ({restockUnit === "crate" ? "bilangan bulat peti" : "angka kg positif"}).
+                        Masukkan jumlah valid ({restockUnit === "crate" ? "bilangan bulat peti" : "angka kg positif, bisa memakai koma atau titik"}).
                       </p>
                     )}
                   </div>
 
                   <button
                     type="submit"
-                    disabled={submitting || !restockPreview}
+                    disabled={
+                      submitting || !restockPreview || restockCostParsed === null
+                    }
                     className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover disabled:opacity-60"
                   >
                     {submitting ? "Menyimpan..." : "Simpan Stok Masuk"}
@@ -666,7 +736,7 @@ function StockManagementContent() {
               </form>
             )}
 
-            {activeTab === "damaged" && (
+            {currentTab === "damaged" && (
               <form
                 onSubmit={(event) => void handleDamagedSubmit(event)}
                 className="mt-6 grid gap-5 lg:grid-cols-12"
@@ -681,17 +751,15 @@ function StockManagementContent() {
                     </label>
                     <input
                       id="damaged-kg"
-                      type="number"
+                      type="text"
                       inputMode="decimal"
-                      step="any"
-                      min="0.01"
-                      max={product.stockInKg}
                       required
                       value={damagedKgInput}
                       onChange={(event) =>
                         setDamagedKgInput(event.target.value)
                       }
-                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums"
+                      placeholder="Contoh: 0,5"
+                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums placeholder:text-ink-muted/70"
                     />
                     <p className="mt-1 text-xs text-ink-muted">
                       Maksimal sesuai stok tersedia saat ini:{" "}
@@ -770,7 +838,7 @@ function StockManagementContent() {
               </form>
             )}
 
-            {activeTab === "pricing" && canEditPrices && (
+            {currentTab === "pricing" && canEditPrices && (
               <form
                 onSubmit={(event) => void handlePricingSubmit(event)}
                 className="mt-6 space-y-4"
@@ -785,16 +853,15 @@ function StockManagementContent() {
                     </label>
                     <input
                       id="price-kg"
-                      type="number"
+                      type="text"
                       inputMode="numeric"
-                      min="0"
-                      step="1"
                       required
                       value={effectivePricePerKg}
                       onChange={(event) =>
                         setPricePerKgDraft(event.target.value)
                       }
-                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums"
+                      placeholder="Contoh: 28000"
+                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums placeholder:text-ink-muted/70"
                     />
                   </div>
 
@@ -807,16 +874,15 @@ function StockManagementContent() {
                     </label>
                     <input
                       id="price-crate"
-                      type="number"
+                      type="text"
                       inputMode="numeric"
-                      min="0"
-                      step="1"
                       required
                       value={effectivePricePerCrate}
                       onChange={(event) =>
                         setPricePerCrateDraft(event.target.value)
                       }
-                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums"
+                      placeholder="Contoh: 275000"
+                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums placeholder:text-ink-muted/70"
                     />
                   </div>
 
@@ -829,16 +895,15 @@ function StockManagementContent() {
                     </label>
                     <input
                       id="min-threshold"
-                      type="number"
+                      type="text"
                       inputMode="decimal"
-                      min="0"
-                      step="any"
                       required
                       value={effectiveMinThreshold}
                       onChange={(event) =>
                         setMinThresholdDraft(event.target.value)
                       }
-                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums"
+                      placeholder="Contoh: 20"
+                      className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink tabular-nums placeholder:text-ink-muted/70"
                     />
                   </div>
                 </div>
@@ -895,7 +960,7 @@ function StockManagementContent() {
               </form>
             )}
 
-            {activeTab === "adjust" && canAdjust && (
+            {currentTab === "adjust" && canAdjust && (
               <form
                 onSubmit={(event) => void handleAdjustSubmit(event)}
                 className="mt-6 grid gap-5 lg:grid-cols-12"
@@ -910,10 +975,8 @@ function StockManagementContent() {
                     </label>
                     <input
                       id="adjust-target"
-                      type="number"
+                      type="text"
                       inputMode="decimal"
-                      step="any"
-                      min="0"
                       required
                       value={adjustTargetInput}
                       onChange={(event) =>

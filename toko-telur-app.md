@@ -47,7 +47,7 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 ---
 
 ## Phase X: Verification Log (Tahap 0, Tahap 1 & Tahap 2)
-- [x] `pnpm test` (6 file, 28 test lulus)
+- [x] `pnpm test` (7 file, 31 test lulus)
 - [x] `pnpm run typecheck` (`tsc --noEmit`, 0 error)
 - [x] `pnpm run lint` (`eslint .`, 0 error)
 - [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/dashboard`, `/dashboard/stok`, `/dashboard/users`)

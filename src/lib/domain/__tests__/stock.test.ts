@@ -10,6 +10,8 @@ import {
   formatStockDisplay,
   getAvailableStockKg,
   isLowStock,
+  parseDecimalInput,
+  parseWholeNumberInput,
   roundKg,
   splitStockToCratesAndKg,
 } from "../stock";
@@ -134,5 +136,25 @@ describe("stock domain logic", () => {
     });
     expect(() => computeStockAdjustmentResult(40, 40)).toThrow(/Tidak ada perubahan/);
     expect(() => computeStockAdjustmentResult(40, -1)).toThrow(/kurang dari 0/);
+  });
+
+  it("parses Indonesian decimal comma and whole number inputs strictly without coercing empty to 0", () => {
+    expect(parseDecimalInput("0,5")).toBe(0.5);
+    expect(parseDecimalInput("12.75")).toBe(12.75);
+    expect(parseDecimalInput("0")).toBe(0);
+    expect(parseDecimalInput(" 2,5 ")).toBe(2.5);
+    expect(parseDecimalInput("")).toBeNull();
+    expect(parseDecimalInput("   ")).toBeNull();
+    expect(parseDecimalInput("-1")).toBeNull();
+    expect(parseDecimalInput("1,2,3")).toBeNull();
+    expect(parseDecimalInput("abc")).toBeNull();
+
+    expect(parseWholeNumberInput("0")).toBe(0);
+    expect(parseWholeNumberInput("28000")).toBe(28000);
+    expect(parseWholeNumberInput(" 5 ")).toBe(5);
+    expect(parseWholeNumberInput("")).toBeNull();
+    expect(parseWholeNumberInput("1.5")).toBeNull();
+    expect(parseWholeNumberInput("1,5")).toBeNull();
+    expect(parseWholeNumberInput("-100")).toBeNull();
   });
 });

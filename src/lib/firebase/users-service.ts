@@ -8,6 +8,10 @@ import {
 import { canManageTargetUser } from "@/lib/domain/roles";
 import type { UserProfile, UserRole } from "@/types/domain";
 import { getFirebaseDb, toIsoDateString } from "./client";
+import {
+  reportFirestoreSyncError,
+  reportFirestoreSyncHealthy,
+} from "./network-status";
 
 function parseUserDoc(id: string, data: Record<string, unknown>): UserProfile {
   const rawRole = String(data.role ?? "customer");
@@ -47,6 +51,9 @@ export function subscribeAllUsers(
   return onSnapshot(
     collection(db, "users"),
     (snapshot) => {
+      if (!snapshot.metadata.fromCache) {
+        reportFirestoreSyncHealthy();
+      }
       const list = snapshot.docs
         .map((item) =>
           parseUserDoc(item.id, item.data() as Record<string, unknown>),
@@ -55,6 +62,7 @@ export function subscribeAllUsers(
       onData(list);
     },
     (error) => {
+      reportFirestoreSyncError(error);
       onError(
         new Error(
           error.message ||
