@@ -44,8 +44,28 @@ export function formatIndonesianDateTime(isoString: string): string {
   }).format(parsed);
 }
 
-export function formatIndonesianDate(dateKey: string): string {
+export function isValidDateKey(dateKey: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+    return false;
+  }
+  const [yearStr, monthStr, dayStr] = dateKey.split("-");
+  const y = Number(yearStr);
+  const m = Number(monthStr);
+  const d = Number(dayStr);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+export function isValidMonthKey(monthKey: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey);
+}
+
+export function formatIndonesianDate(dateKey: string): string {
+  if (!isValidDateKey(dateKey)) {
     return dateKey || "-";
   }
   const parsed = new Date(`${dateKey}T12:00:00+07:00`);
@@ -61,7 +81,7 @@ export function formatIndonesianDate(dateKey: string): string {
 }
 
 export function formatIndonesianMonth(monthKey: string): string {
-  if (!/^\d{4}-\d{2}$/.test(monthKey)) {
+  if (!isValidMonthKey(monthKey)) {
     return monthKey || "-";
   }
   const parsed = new Date(`${monthKey}-15T12:00:00+07:00`);
@@ -76,7 +96,7 @@ export function formatIndonesianMonth(monthKey: string): string {
 }
 
 export function shiftDateKey(dateKey: string, deltaDays: number): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+  if (!isValidDateKey(dateKey)) {
     return dateKey;
   }
   const [yearStr, monthStr, dayStr] = dateKey.split("-");
@@ -94,7 +114,7 @@ export function getMonthDateBounds(monthKey: string): {
   startDate: string;
   endDate: string;
 } {
-  if (!/^\d{4}-\d{2}$/.test(monthKey)) {
+  if (!isValidMonthKey(monthKey)) {
     return { startDate: "", endDate: "" };
   }
   const [yearStr, monthStr] = monthKey.split("-");
@@ -104,5 +124,23 @@ export function getMonthDateBounds(monthKey: string): {
   return {
     startDate: `${yearStr}-${monthStr}-01`,
     endDate: `${yearStr}-${monthStr}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
+
+export function getWibDayIsoBounds(dateKey: string): {
+  startIso: string;
+  endIso: string;
+} | null {
+  if (!isValidDateKey(dateKey)) {
+    return null;
+  }
+  const start = new Date(`${dateKey}T00:00:00.000+07:00`);
+  const end = new Date(`${dateKey}T23:59:59.999+07:00`);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return null;
+  }
+  return {
+    startIso: start.toISOString(),
+    endIso: end.toISOString(),
   };
 }

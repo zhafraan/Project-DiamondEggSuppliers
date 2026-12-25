@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle,
   Bell,
@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/components/providers/AuthProvider";
 import { formatIndonesianDateTime } from "@/lib/domain/date";
 import {
+  detectFreshUnreadNotifications,
   getNotificationTargetHref,
   markAllNotificationsAsRead,
   markNotificationAsRead,
@@ -24,6 +25,7 @@ import {
   getNotificationSoundPreference,
   playNotificationChime,
   setNotificationSoundPreference,
+  subscribeNotificationSoundPreference,
 } from "@/lib/notifications/sound";
 import type { NotificationItem } from "@/types/domain";
 
@@ -55,8 +57,10 @@ export function NotificationBell() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(() =>
-    getNotificationSoundPreference(),
+  const soundEnabled = useSyncExternalStore(
+    subscribeNotificationSoundPreference,
+    getNotificationSoundPreference,
+    () => true,
   );
   const [liveAlert, setLiveAlert] = useState<string>("");
 
@@ -80,32 +84,26 @@ export function NotificationBell() {
     const unsubscribe = subscribeUserNotifications(
       { id: profile.id, role: profile.role },
       30,
-      (nextItems) => {
-        if (!hydratedRef.current) {
-          for (const item of nextItems) {
-            seenIdsRef.current.add(item.id);
+      (nextItems, meta) => {
+        const { freshUnread, nextHydrated } = detectFreshUnreadNotifications(
+          seenIdsRef.current,
+          nextItems,
+          meta.initialHydrationComplete,
+          hydratedRef.current,
+        );
+        hydratedRef.current = nextHydrated;
+
+        if (freshUnread.length > 0) {
+          if (soundEnabledRef.current) {
+            playNotificationChime();
           }
-          hydratedRef.current = true;
-        } else {
-          const freshUnread = nextItems.filter(
-            (item) => !item.isRead && !seenIdsRef.current.has(item.id),
-          );
-          for (const item of nextItems) {
-            seenIdsRef.current.add(item.id);
-          }
-          if (freshUnread.length > 0) {
-            if (soundEnabledRef.current) {
-              playNotificationChime();
-            }
-            const latest = freshUnread[0];
-            if (latest) {
-              setLiveAlert(`${latest.title}: ${latest.message}`);
-            }
+          const latest = freshUnread[0];
+          if (latest) {
+            setLiveAlert(`${latest.title}: ${latest.message}`);
           }
         }
 
         setItems(nextItems);
-        setError(null);
         setLoading(false);
       },
       (err) => {
@@ -157,7 +155,6 @@ export function NotificationBell() {
 
   function handleToggleSound() {
     const next = !soundEnabled;
-    setSoundEnabled(next);
     setNotificationSoundPreference(next);
     if (next) {
       playNotificationChime();
@@ -310,7 +307,6 @@ export function NotificationBell() {
             )}
 
             {!loading &&
-              !error &&
               items.map((item) => {
                 const visual = getNotifVisual(item.type);
                 const Icon = visual.icon;

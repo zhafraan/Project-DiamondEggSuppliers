@@ -1,4 +1,26 @@
 const SOUND_PREF_KEY = "des_notif_sound_enabled";
+const soundListeners = new Set<() => void>();
+
+export function subscribeNotificationSoundPreference(
+  listener: () => void,
+): () => void {
+  soundListeners.add(listener);
+  if (typeof window === "undefined") {
+    return () => {
+      soundListeners.delete(listener);
+    };
+  }
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === SOUND_PREF_KEY) {
+      listener();
+    }
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    soundListeners.delete(listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
 export function getNotificationSoundPreference(): boolean {
   if (typeof window === "undefined") {
@@ -23,6 +45,9 @@ export function setNotificationSoundPreference(enabled: boolean): void {
     window.localStorage.setItem(SOUND_PREF_KEY, enabled ? "true" : "false");
   } catch {
     // Ignore storage quota / private mode failures
+  }
+  for (const listener of soundListeners) {
+    listener();
   }
 }
 

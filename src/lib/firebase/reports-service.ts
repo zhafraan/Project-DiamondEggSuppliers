@@ -11,7 +11,7 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
-import { getMonthDateBounds } from "@/lib/domain/date";
+import { getMonthDateBounds, isValidMonthKey } from "@/lib/domain/date";
 import {
   aggregateSalesSummaries,
   createEmptySalesSummary,
@@ -215,8 +215,8 @@ export async function fetchSalesSummariesByDateRange(
 export async function fetchMonthlySalesReport(
   monthKey: string,
 ): Promise<SalesReportResult> {
-  if (!/^\d{4}-\d{2}$/.test(monthKey)) {
-    throw new Error("Format bulan harus YYYY-MM.");
+  if (!isValidMonthKey(monthKey)) {
+    throw new Error("Format bulan harus YYYY-MM dengan bulan 01 sampai 12.");
   }
 
   const { startDate, endDate } = getMonthDateBounds(monthKey);

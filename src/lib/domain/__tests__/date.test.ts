@@ -5,6 +5,9 @@ import {
   formatIndonesianMonth,
   getMonthDateBounds,
   getPeriodKeys,
+  getWibDayIsoBounds,
+  isValidDateKey,
+  isValidMonthKey,
   shiftDateKey,
 } from "../date";
 
@@ -38,5 +41,28 @@ describe("Jakarta period keys and datetime formatting", () => {
       startDate: "2026-02-01",
       endDate: "2026-02-28",
     });
+  });
+
+  it("rejects invalid calendar dates and out-of-range months without rolling over", () => {
+    expect(isValidDateKey("2026-02-31")).toBe(false);
+    expect(isValidDateKey("2026-02-29")).toBe(false);
+    expect(isValidDateKey("2024-02-29")).toBe(true);
+    expect(isValidMonthKey("2026-00")).toBe(false);
+    expect(isValidMonthKey("2026-13")).toBe(false);
+    expect(isValidMonthKey("2026-01")).toBe(true);
+    expect(isValidMonthKey("2026-12")).toBe(true);
+
+    expect(formatIndonesianDate("2026-02-31")).toBe("2026-02-31");
+    expect(formatIndonesianMonth("2026-13")).toBe("2026-13");
+    expect(getMonthDateBounds("2026-00")).toEqual({ startDate: "", endDate: "" });
+    expect(getMonthDateBounds("2026-13")).toEqual({ startDate: "", endDate: "" });
+  });
+
+  it("computes exact UTC ISO bounds for a WIB calendar date", () => {
+    expect(getWibDayIsoBounds("2026-12-25")).toEqual({
+      startIso: "2026-12-24T17:00:00.000Z",
+      endIso: "2026-12-25T16:59:59.999Z",
+    });
+    expect(getWibDayIsoBounds("2026-02-31")).toBeNull();
   });
 });

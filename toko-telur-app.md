@@ -47,7 +47,7 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 ---
 
 ## Phase X: Verification Log (Tahap 0, Tahap 1, Tahap 2, Tahap 3 & Tahap 4)
-- [x] `pnpm test` (13 file, 58 test lulus termasuk domain reports/CSV/shift isolation, defensive `breakdownByPaymentMethod ?? {}`, notifications merge/routing, store settings Owner/Admin Zod & QRIS URL guard, orders, pricing rounding, RBAC, settings fail-closed, dan generator PDF `jsPDF`)
+- [x] `pnpm test` (13 file, 62 test lulus termasuk domain reports/CSV/shift isolation, defensive `breakdownByPaymentMethod ?? {}`, validasi tanggal/bulan & batas WIB harian, hidrasi multi-stream notifikasi tanpa bunyi palsu, audit snapshot pengaturan Owner/Admin termasuk QRIS & pemilik rekening, orders, pricing rounding, RBAC, settings fail-closed, dan generator PDF `jsPDF`)
 - [x] `pnpm run typecheck` (`tsc --noEmit`, 0 error)
 - [x] `pnpm run lint` (`eslint .`, 0 error)
 - [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/[receiptId]`, `/dashboard`, `/dashboard/kasir`, `/dashboard/laporan`, `/dashboard/pengaturan`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users`)

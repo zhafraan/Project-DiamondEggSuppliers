@@ -171,7 +171,8 @@ export function DashboardShell({
                   type="button"
                   onClick={() => void handleLogout()}
                   disabled={signingOut}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-xs font-semibold text-ink shadow-[var(--shadow-control)] transition-colors hover:bg-surface-subtle disabled:opacity-60 sm:px-3.5 sm:text-sm"
+                  aria-label={signingOut ? "Keluar..." : "Keluar"}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-3 text-xs font-semibold text-ink shadow-[var(--shadow-control)] transition-colors hover:bg-surface-subtle disabled:opacity-60 sm:px-3.5 sm:text-sm"
                 >
                   <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">

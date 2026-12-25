@@ -18,6 +18,8 @@ import {
   formatIndonesianDateTime,
   formatIndonesianMonth,
   getPeriodKeys,
+  isValidDateKey,
+  isValidMonthKey,
   shiftDateKey,
 } from "@/lib/domain/date";
 import { getPaymentMethodLabel } from "@/lib/domain/orders";
@@ -75,16 +77,28 @@ function FinancialReportsContent() {
 
   const requestKey = `${periodMode}:${selectedDate}:${selectedMonth}:${customStart}:${customEnd}:${reloadNonce}`;
 
-  const customRangeValidation = useMemo(
-    () =>
-      periodMode === "custom"
-        ? validateCustomDateRange(customStart, customEnd)
-        : { ok: true },
-    [periodMode, customStart, customEnd],
-  );
+  const periodValidation = useMemo(() => {
+    if (periodMode === "daily") {
+      return isValidDateKey(selectedDate)
+        ? { ok: true }
+        : {
+            ok: false,
+            reason: "Pilih tanggal laporan yang valid (YYYY-MM-DD).",
+          };
+    }
+    if (periodMode === "monthly") {
+      return isValidMonthKey(selectedMonth)
+        ? { ok: true }
+        : {
+            ok: false,
+            reason: "Pilih bulan laporan yang valid (YYYY-MM).",
+          };
+    }
+    return validateCustomDateRange(customStart, customEnd);
+  }, [periodMode, selectedDate, selectedMonth, customStart, customEnd]);
 
   useEffect(() => {
-    if (activeTab !== "sales" || !customRangeValidation.ok) {
+    if (activeTab !== "sales" || !periodValidation.ok) {
       return;
     }
 
@@ -118,7 +132,7 @@ function FinancialReportsContent() {
     };
   }, [
     activeTab,
-    customRangeValidation.ok,
+    periodValidation.ok,
     periodMode,
     selectedDate,
     selectedMonth,
@@ -129,15 +143,15 @@ function FinancialReportsContent() {
 
   const loading =
     activeTab === "sales" &&
-    customRangeValidation.ok &&
+    periodValidation.ok &&
     reportState.key !== requestKey;
-  const error = !customRangeValidation.ok
-    ? (customRangeValidation.reason ?? "Rentang tanggal tidak valid.")
+  const error = !periodValidation.ok
+    ? (periodValidation.reason ?? "Periode laporan tidak valid.")
     : reportState.key === requestKey
       ? reportState.error
       : null;
   const report =
-    customRangeValidation.ok && reportState.key === requestKey
+    periodValidation.ok && reportState.key === requestKey
       ? reportState.report
       : null;
 

@@ -5,6 +5,7 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -58,11 +59,11 @@ export function SalesReportChart({ rows }: SalesReportChartProps) {
     >
       <div className="mb-4">
         <h2 className="font-display text-lg font-bold text-ink">
-          Tren Omzet &amp; Laba Bersih Harian
+          Tren Omzet, Laba Bersih &amp; Susut Harian
         </h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Perbandingan omzet total dan laba bersih setelah kerugian susut per
-          tanggal (WIB).
+          Perbandingan omzet total, laba bersih setelah susut, dan kerugian
+          telur pecah per tanggal (WIB).
         </p>
       </div>
 
@@ -116,17 +117,24 @@ export function SalesReportChart({ rows }: SalesReportChartProps) {
                 return "Kerugian Susut";
               }}
             />
+            <ReferenceLine y={0} stroke="#4B5E54" strokeDasharray="2 2" />
             <Bar
               dataKey="omzet"
               fill="#015B34"
               radius={[6, 6, 0, 0]}
-              maxBarSize={36}
+              maxBarSize={32}
             />
             <Bar
               dataKey="labaBersih"
               fill="#D99B26"
               radius={[6, 6, 0, 0]}
-              maxBarSize={36}
+              maxBarSize={32}
+            />
+            <Bar
+              dataKey="kerugianSusut"
+              fill="#B91C1C"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={32}
             />
           </BarChart>
         </ResponsiveContainer>

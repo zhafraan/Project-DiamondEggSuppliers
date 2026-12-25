@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
   Lock,
+  RefreshCw,
   Save,
   Settings2,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   subscribeStoreSettings,
   updateStoreSettings,
 } from "@/lib/firebase/settings-service";
+import { isSafeQrisImageUrl } from "@/types/api";
 import type { StoreSettings } from "@/types/domain";
 
 interface SettingsFormState {
@@ -72,11 +74,30 @@ function StoreSettingsContent() {
   const [form, setForm] = useState<SettingsFormState>(() =>
     toFormState(FALLBACK_STORE_SETTINGS),
   );
+  const [hasRemoteUpdate, setHasRemoteUpdate] = useState(false);
   const [previewMethod, setPreviewMethod] = useState<"transfer" | "qris_store">(
     "transfer",
   );
 
+  const hasInitializedRef = useRef(false);
+  const isDirtyRef = useRef(false);
+
   const isOwner = canEditStoreIdentityAndPolicies(actor?.role);
+
+  function updateField<K extends keyof SettingsFormState>(
+    key: K,
+    value: SettingsFormState[K],
+  ) {
+    isDirtyRef.current = true;
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleReloadLatest() {
+    const source = settingsDoc ?? FALLBACK_STORE_SETTINGS;
+    isDirtyRef.current = false;
+    setHasRemoteUpdate(false);
+    setForm(toFormState(source));
+  }
 
   useEffect(() => {
     const unsubscribe = subscribeStoreSettings(
@@ -84,11 +105,23 @@ function StoreSettingsContent() {
         if (nextSettings) {
           setSettingsDoc(nextSettings);
           setHasDoc(true);
-          setForm(toFormState(nextSettings));
+          if (!hasInitializedRef.current || !isDirtyRef.current) {
+            setForm(toFormState(nextSettings));
+            hasInitializedRef.current = true;
+            setHasRemoteUpdate(false);
+          } else {
+            setHasRemoteUpdate(true);
+          }
         } else {
           setSettingsDoc(null);
           setHasDoc(false);
-          setForm(toFormState(FALLBACK_STORE_SETTINGS));
+          if (!hasInitializedRef.current || !isDirtyRef.current) {
+            setForm(toFormState(FALLBACK_STORE_SETTINGS));
+            hasInitializedRef.current = true;
+            setHasRemoteUpdate(false);
+          } else {
+            setHasRemoteUpdate(true);
+          }
         }
         setLoadError(null);
         setLoading(false);
@@ -146,6 +179,8 @@ function StoreSettingsContent() {
 
       setSettingsDoc(updated);
       setHasDoc(true);
+      isDirtyRef.current = false;
+      setHasRemoteUpdate(false);
       setForm(toFormState(updated));
       setFeedback({
         type: "success",
@@ -164,6 +199,9 @@ function StoreSettingsContent() {
     }
   }
 
+  const qrisUrlTrimmed = form.qrisImageUrl.trim();
+  const qrisUrlValid = isSafeQrisImageUrl(qrisUrlTrimmed);
+
   const draftPreviewSettings: StoreSettings = {
     id: "store_config",
     storeName: form.storeName.trim() || "Diamond Egg Suppliers",
@@ -175,7 +213,7 @@ function StoreSettingsContent() {
     bankName: form.bankName.trim(),
     bankAccountNumber: form.bankAccountNumber.trim(),
     bankAccountHolder: form.bankAccountHolder.trim(),
-    qrisImageUrl: form.qrisImageUrl.trim(),
+    qrisImageUrl: qrisUrlValid ? qrisUrlTrimmed : "",
     bootstrapped: true,
     updatedAt: settingsDoc?.updatedAt ?? "",
   };
@@ -232,6 +270,26 @@ function StoreSettingsContent() {
               rekening.
             </p>
           )}
+        </div>
+      )}
+
+      {hasRemoteUpdate && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-warning/30 bg-warning-wash p-4 text-sm text-warning"
+        >
+          <p>
+            Pengaturan toko diperbarui dari sesi lain. Perubahan yang sedang
+            Anda ketik tetap dipertahankan.
+          </p>
+          <button
+            type="button"
+            onClick={handleReloadLatest}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-warning/30 bg-surface px-3.5 text-xs font-semibold text-ink transition-colors hover:bg-canvas"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Muat Nilai Terbaru</span>
+          </button>
         </div>
       )}
 
@@ -309,9 +367,7 @@ function StoreSettingsContent() {
                     required
                     disabled={!isOwner || saving}
                     value={form.storeName}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, storeName: e.target.value }))
-                    }
+                    onChange={(e) => updateField("storeName", e.target.value)}
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink disabled:bg-canvas disabled:text-ink-muted"
                   />
                 </div>
@@ -329,10 +385,7 @@ function StoreSettingsContent() {
                     disabled={!isOwner || saving}
                     value={form.storeWhatsapp}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        storeWhatsapp: e.target.value,
-                      }))
+                      updateField("storeWhatsapp", e.target.value)
                     }
                     placeholder="Contoh: 081234567890 atau 6281234567890"
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 font-mono text-sm text-ink disabled:bg-canvas disabled:text-ink-muted"
@@ -352,10 +405,7 @@ function StoreSettingsContent() {
                     disabled={!isOwner || saving}
                     value={form.storeAddress}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        storeAddress: e.target.value,
-                      }))
+                      updateField("storeAddress", e.target.value)
                     }
                     placeholder="Jl. Raya Pasar Induk No. 10, Jakarta"
                     className="mt-1.5 w-full rounded-[8px] border border-border bg-surface p-3 text-sm text-ink disabled:bg-canvas disabled:text-ink-muted"
@@ -385,10 +435,7 @@ function StoreSettingsContent() {
                     disabled={saving || (!isOwner && !hasDoc)}
                     value={form.defaultDeliveryFee}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        defaultDeliveryFee: e.target.value,
-                      }))
+                      updateField("defaultDeliveryFee", e.target.value)
                     }
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 font-mono text-sm text-ink tabular-nums disabled:bg-canvas"
                   />
@@ -408,10 +455,7 @@ function StoreSettingsContent() {
                     disabled={saving || (!isOwner && !hasDoc)}
                     value={form.freeDeliveryMinKg}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        freeDeliveryMinKg: e.target.value,
-                      }))
+                      updateField("freeDeliveryMinKg", e.target.value)
                     }
                     placeholder="Contoh: 20 (2 peti)"
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 font-mono text-sm text-ink tabular-nums disabled:bg-canvas"
@@ -430,10 +474,7 @@ function StoreSettingsContent() {
                     disabled={!isOwner || saving}
                     checked={form.allowManualDeliveryFee}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        allowManualDeliveryFee: e.target.checked,
-                      }))
+                      updateField("allowManualDeliveryFee", e.target.checked)
                     }
                     className="mt-1 h-5 w-5 shrink-0 rounded border-border accent-primary"
                   />
@@ -473,9 +514,7 @@ function StoreSettingsContent() {
                     type="text"
                     disabled={saving || (!isOwner && !hasDoc)}
                     value={form.bankName}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, bankName: e.target.value }))
-                    }
+                    onChange={(e) => updateField("bankName", e.target.value)}
                     placeholder="Contoh: BCA / BRI / Mandiri"
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink disabled:bg-canvas"
                   />
@@ -495,10 +534,7 @@ function StoreSettingsContent() {
                     disabled={saving || (!isOwner && !hasDoc)}
                     value={form.bankAccountNumber}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        bankAccountNumber: e.target.value,
-                      }))
+                      updateField("bankAccountNumber", e.target.value)
                     }
                     placeholder="Contoh: 1234567890"
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 font-mono text-sm text-ink tabular-nums disabled:bg-canvas"
@@ -520,10 +556,7 @@ function StoreSettingsContent() {
                     disabled={saving || (!isOwner && !hasDoc)}
                     value={form.bankAccountHolder}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        bankAccountHolder: e.target.value,
-                      }))
+                      updateField("bankAccountHolder", e.target.value)
                     }
                     placeholder="Contoh: Diamond Egg Suppliers"
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink disabled:bg-canvas"
@@ -543,14 +576,18 @@ function StoreSettingsContent() {
                     disabled={saving || (!isOwner && !hasDoc)}
                     value={form.qrisImageUrl}
                     onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        qrisImageUrl: e.target.value,
-                      }))
+                      updateField("qrisImageUrl", e.target.value)
                     }
                     placeholder="Contoh: /images/qris-toko.png atau https://..."
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 font-mono text-xs text-ink disabled:bg-canvas"
                   />
+                  {!qrisUrlValid && (
+                    <p role="alert" className="mt-1 text-xs text-danger">
+                      Tautan QRIS tidak valid. Gunakan awalan{" "}
+                      <code className="font-mono">https://</code> atau path
+                      lokal <code className="font-mono">/images/...</code>.
+                    </p>
+                  )}
                   <p className="mt-1 text-[11px] text-ink-muted">
                     Mode Spark Gratis tanpa Firebase Storage: simpan gambar QRIS
                     di folder{" "}
@@ -575,9 +612,7 @@ function StoreSettingsContent() {
                 minLength={3}
                 disabled={saving || (!isOwner && !hasDoc)}
                 value={form.reason}
-                onChange={(e) =>
-                  setForm((prev) => ({ ...prev, reason: e.target.value }))
-                }
+                onChange={(e) => updateField("reason", e.target.value)}
                 placeholder="Contoh: Pembaruan nomor rekening BCA dan tarif ongkir"
                 className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink disabled:bg-canvas"
               />

@@ -87,24 +87,101 @@ export function getNotificationTargetHref(
   return "/dashboard/pesanan";
 }
 
+export interface NotificationStreamUpdate {
+  items: NotificationItem[];
+  initialHydrationComplete: boolean;
+}
+
+export interface NotificationStreamTracker {
+  updateStream: (
+    streamKey: string,
+    items: readonly NotificationItem[],
+  ) => NotificationStreamUpdate;
+  markStreamError: (streamKey: string) => NotificationStreamUpdate;
+}
+
+/**
+ * Coordinates multiple Firestore notification listeners (personal, staff broadcast,
+ * specific role) so initial hydration only completes after every active stream
+ * has produced either its first snapshot or an error.
+ */
+export function createNotificationStreamTracker(
+  streamKeys: readonly string[],
+  maxItems = 40,
+): NotificationStreamTracker {
+  const expectedKeys = new Set(streamKeys);
+  const settled = new Set<string>();
+  const buckets = new Map<string, readonly NotificationItem[]>();
+
+  const buildUpdate = (): NotificationStreamUpdate => ({
+    items: mergeAndSortNotifications(Array.from(buckets.values()), maxItems),
+    initialHydrationComplete:
+      expectedKeys.size === 0 || settled.size >= expectedKeys.size,
+  });
+
+  return {
+    updateStream(streamKey, items) {
+      buckets.set(streamKey, items);
+      if (expectedKeys.has(streamKey)) {
+        settled.add(streamKey);
+      }
+      return buildUpdate();
+    },
+    markStreamError(streamKey) {
+      if (expectedKeys.has(streamKey)) {
+        settled.add(streamKey);
+      }
+      return buildUpdate();
+    },
+  };
+}
+
+export function detectFreshUnreadNotifications(
+  seenIds: Set<string>,
+  nextItems: readonly NotificationItem[],
+  initialHydrationComplete: boolean,
+  alreadyHydrated: boolean,
+): { freshUnread: NotificationItem[]; nextHydrated: boolean } {
+  if (!alreadyHydrated) {
+    for (const item of nextItems) {
+      seenIds.add(item.id);
+    }
+    return {
+      freshUnread: [],
+      nextHydrated: initialHydrationComplete,
+    };
+  }
+
+  const freshUnread = nextItems.filter(
+    (item) => !item.isRead && !seenIds.has(item.id),
+  );
+  for (const item of nextItems) {
+    seenIds.add(item.id);
+  }
+  return {
+    freshUnread,
+    nextHydrated: true,
+  };
+}
+
 export function subscribeUserNotifications(
   user: Pick<UserProfile, "id" | "role">,
   maxItems: number,
-  onData: (items: NotificationItem[]) => void,
+  onData: (
+    items: NotificationItem[],
+    meta: { initialHydrationComplete: boolean },
+  ) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
   const db = getFirebaseDb();
   const staffUser = isStaffRole(user.role);
+  const streamKeys = staffUser ? ["personal", "staff", "role"] : ["personal"];
+  const tracker = createNotificationStreamTracker(streamKeys, maxItems);
 
-  let personalItems: NotificationItem[] = [];
-  let staffItems: NotificationItem[] = [];
-  let roleItems: NotificationItem[] = [];
-
-  const emitMerged = () => {
-    const groups = staffUser
-      ? [staffItems, roleItems, personalItems]
-      : [personalItems];
-    onData(mergeAndSortNotifications(groups, maxItems));
+  const emitUpdate = (update: NotificationStreamUpdate) => {
+    onData(update.items, {
+      initialHydrationComplete: update.initialHydrationComplete,
+    });
   };
 
   const unsubscribers: Unsubscribe[] = [];
@@ -123,13 +200,14 @@ export function subscribeUserNotifications(
         if (!snapshot.metadata.fromCache) {
           reportFirestoreSyncHealthy();
         }
-        personalItems = snapshot.docs.map((item) =>
+        const parsed = snapshot.docs.map((item) =>
           parseNotification(item.id, item.data() as Record<string, unknown>),
         );
-        emitMerged();
+        emitUpdate(tracker.updateStream("personal", parsed));
       },
       (error) => {
         reportFirestoreSyncError(error);
+        emitUpdate(tracker.markStreamError("personal"));
         onError(
           new Error(error.message || "Gagal memuat notifikasi akun Anda."),
         );
@@ -152,13 +230,14 @@ export function subscribeUserNotifications(
           if (!snapshot.metadata.fromCache) {
             reportFirestoreSyncHealthy();
           }
-          staffItems = snapshot.docs.map((item) =>
+          const parsed = snapshot.docs.map((item) =>
             parseNotification(item.id, item.data() as Record<string, unknown>),
           );
-          emitMerged();
+          emitUpdate(tracker.updateStream("staff", parsed));
         },
         (error) => {
           reportFirestoreSyncError(error);
+          emitUpdate(tracker.markStreamError("staff"));
           onError(
             new Error(error.message || "Gagal memuat notifikasi operasional."),
           );
@@ -180,13 +259,14 @@ export function subscribeUserNotifications(
           if (!snapshot.metadata.fromCache) {
             reportFirestoreSyncHealthy();
           }
-          roleItems = snapshot.docs.map((item) =>
+          const parsed = snapshot.docs.map((item) =>
             parseNotification(item.id, item.data() as Record<string, unknown>),
           );
-          emitMerged();
+          emitUpdate(tracker.updateStream("role", parsed));
         },
         (error) => {
           reportFirestoreSyncError(error);
+          emitUpdate(tracker.markStreamError("role"));
           onError(
             new Error(error.message || "Gagal memuat notifikasi role staff."),
           );

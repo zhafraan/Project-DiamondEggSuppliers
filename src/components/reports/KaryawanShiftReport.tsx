@@ -10,7 +10,7 @@ import {
   buildShiftSummaryFromOrders,
 } from "@/lib/domain/reports";
 import { CRATE_WEIGHT_KG, formatStockDisplay } from "@/lib/domain/stock";
-import { subscribeOrders } from "@/lib/firebase/order-service";
+import { subscribeOrdersForWibDate } from "@/lib/firebase/order-service";
 import type { Order } from "@/types/domain";
 
 export function KaryawanShiftReport() {
@@ -21,8 +21,8 @@ export function KaryawanShiftReport() {
   const todayKey = useMemo(() => getPeriodKeys(new Date()).dailyKey, []);
 
   useEffect(() => {
-    const unsubscribe = subscribeOrders(
-      200,
+    const unsubscribe = subscribeOrdersForWibDate(
+      todayKey,
       (nextOrders) => {
         setOrders(nextOrders);
         setError(null);
@@ -34,7 +34,7 @@ export function KaryawanShiftReport() {
       },
     );
     return () => unsubscribe();
-  }, []);
+  }, [todayKey]);
 
   const shiftSummary = useMemo(
     () => buildShiftSummaryFromOrders(orders, todayKey),

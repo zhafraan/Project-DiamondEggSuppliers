@@ -143,6 +143,87 @@ export interface UpdateStoreSettingsInput {
   reason: string;
 }
 
+export function buildStoreSettingsAuditSnapshots(
+  before: Pick<
+    StoreSettings,
+    | "storeName"
+    | "storeAddress"
+    | "storeWhatsapp"
+    | "defaultDeliveryFee"
+    | "freeDeliveryMinKg"
+    | "allowManualDeliveryFee"
+    | "bankName"
+    | "bankAccountNumber"
+    | "bankAccountHolder"
+    | "qrisImageUrl"
+  >,
+  after: Pick<
+    StoreSettings,
+    | "storeName"
+    | "storeAddress"
+    | "storeWhatsapp"
+    | "defaultDeliveryFee"
+    | "freeDeliveryMinKg"
+    | "allowManualDeliveryFee"
+    | "bankName"
+    | "bankAccountNumber"
+    | "bankAccountHolder"
+    | "qrisImageUrl"
+  >,
+  scope: "owner" | "admin",
+): {
+  beforeData: Record<string, unknown>;
+  afterData: Record<string, unknown>;
+} {
+  if (scope === "owner") {
+    return {
+      beforeData: {
+        storeName: before.storeName,
+        storeAddress: before.storeAddress,
+        storeWhatsapp: before.storeWhatsapp,
+        defaultDeliveryFee: before.defaultDeliveryFee,
+        freeDeliveryMinKg: before.freeDeliveryMinKg,
+        allowManualDeliveryFee: before.allowManualDeliveryFee,
+        bankName: before.bankName ?? "",
+        bankAccountNumber: before.bankAccountNumber ?? "",
+        bankAccountHolder: before.bankAccountHolder ?? "",
+        qrisImageUrl: before.qrisImageUrl ?? "",
+      },
+      afterData: {
+        storeName: after.storeName,
+        storeAddress: after.storeAddress,
+        storeWhatsapp: after.storeWhatsapp,
+        defaultDeliveryFee: after.defaultDeliveryFee,
+        freeDeliveryMinKg: after.freeDeliveryMinKg,
+        allowManualDeliveryFee: after.allowManualDeliveryFee,
+        bankName: after.bankName ?? "",
+        bankAccountNumber: after.bankAccountNumber ?? "",
+        bankAccountHolder: after.bankAccountHolder ?? "",
+        qrisImageUrl: after.qrisImageUrl ?? "",
+      },
+    };
+  }
+
+  return {
+    beforeData: {
+      defaultDeliveryFee: before.defaultDeliveryFee,
+      freeDeliveryMinKg: before.freeDeliveryMinKg,
+      bankName: before.bankName ?? "",
+      bankAccountNumber: before.bankAccountNumber ?? "",
+      bankAccountHolder: before.bankAccountHolder ?? "",
+      qrisImageUrl: before.qrisImageUrl ?? "",
+    },
+    afterData: {
+      defaultDeliveryFee: after.defaultDeliveryFee,
+      freeDeliveryMinKg: after.freeDeliveryMinKg,
+      bankName: after.bankName ?? "",
+      bankAccountNumber: after.bankAccountNumber ?? "",
+      bankAccountHolder: after.bankAccountHolder ?? "",
+      qrisImageUrl: after.qrisImageUrl ?? "",
+    },
+  };
+}
+
 export async function updateStoreSettings(
   input: UpdateStoreSettingsInput,
 ): Promise<StoreSettings> {
@@ -211,6 +292,12 @@ export async function updateStoreSettings(
         ...nextPayload,
       });
 
+      const { beforeData, afterData } = buildStoreSettingsAuditSnapshots(
+        before,
+        nextPayload,
+        "owner",
+      );
+
       tx.set(auditRef, {
         id: auditRef.id,
         actorId: input.actor.id,
@@ -218,24 +305,8 @@ export async function updateStoreSettings(
         action: "UPDATE_STORE_SETTINGS",
         targetCollection: "settings",
         targetId: STORE_SETTINGS_DOC_ID,
-        beforeData: {
-          storeName: before.storeName,
-          storeWhatsapp: before.storeWhatsapp,
-          defaultDeliveryFee: before.defaultDeliveryFee,
-          freeDeliveryMinKg: before.freeDeliveryMinKg,
-          allowManualDeliveryFee: before.allowManualDeliveryFee,
-          bankName: before.bankName ?? "",
-          bankAccountNumber: before.bankAccountNumber ?? "",
-        },
-        afterData: {
-          storeName: nextPayload.storeName,
-          storeWhatsapp: nextPayload.storeWhatsapp,
-          defaultDeliveryFee: nextPayload.defaultDeliveryFee,
-          freeDeliveryMinKg: nextPayload.freeDeliveryMinKg,
-          allowManualDeliveryFee: nextPayload.allowManualDeliveryFee,
-          bankName: nextPayload.bankName ?? "",
-          bankAccountNumber: nextPayload.bankAccountNumber ?? "",
-        },
+        beforeData,
+        afterData,
         reason: parsed.data.reason.trim(),
         createdAt: nowIso,
       });
@@ -289,6 +360,16 @@ export async function updateStoreSettings(
 
     tx.update(settingsRef, adminPatch);
 
+    const nextSettings: StoreSettings = {
+      ...before,
+      ...adminPatch,
+    };
+    const { beforeData, afterData } = buildStoreSettingsAuditSnapshots(
+      before,
+      nextSettings,
+      "admin",
+    );
+
     tx.set(auditRef, {
       id: auditRef.id,
       actorId: input.actor.id,
@@ -296,25 +377,12 @@ export async function updateStoreSettings(
       action: "UPDATE_STORE_SETTINGS",
       targetCollection: "settings",
       targetId: STORE_SETTINGS_DOC_ID,
-      beforeData: {
-        defaultDeliveryFee: before.defaultDeliveryFee,
-        freeDeliveryMinKg: before.freeDeliveryMinKg,
-        bankName: before.bankName ?? "",
-        bankAccountNumber: before.bankAccountNumber ?? "",
-      },
-      afterData: {
-        defaultDeliveryFee: adminPatch.defaultDeliveryFee,
-        freeDeliveryMinKg: adminPatch.freeDeliveryMinKg,
-        bankName: adminPatch.bankName,
-        bankAccountNumber: adminPatch.bankAccountNumber,
-      },
+      beforeData,
+      afterData,
       reason: parsedAdmin.data.reason.trim(),
       createdAt: nowIso,
     });
 
-    return {
-      ...before,
-      ...adminPatch,
-    };
+    return nextSettings;
   });
 }

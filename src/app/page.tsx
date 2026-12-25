@@ -96,7 +96,7 @@ const ROADMAP_STAGES = [
     title: "Laporan Harian/Bulanan/Custom + CSV & Notifikasi In-App",
     detail:
       "Rekap omzet kios vs online, HPP, laba kotor, kerugian susut, laba bersih, export CSV, tab log sensitif, lonceng notifikasi real-time, dan pengaturan rekening/QRIS toko.",
-    status: "Aktif",
+    status: "Selesai",
     done: true,
   },
 ];
