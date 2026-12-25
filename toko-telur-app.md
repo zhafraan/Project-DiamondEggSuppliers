@@ -41,15 +41,15 @@ Membangun **Website Penjualan Telur & Manajemen Toko Real-Time** (Mobile-First, 
 - [x] **T3.4** Halaman Nota Digital bertoken (`/nota/[receiptId]`), Unduh PDF standar (`jsPDF`), & tombol Kirim Pesan WA (`wa.me`).
 
 ### Tahap 4 — Laporan Penjualan (Harian/Bulanan/Custom + CSV), Notifikasi In-App & Pengaturan Toko
-- [ ] **T4.1** Halaman Laporan Multi-Periode (`/dashboard/laporan`) membaca `sales_summaries` (**Harian, Bulanan, & Rentang Tanggal Custom** — Omzet Kios vs Online, HPP, Laba Kotor, Kerugian Susut, Laba Bersih) + **Export CSV** + tab **Log Sensitif (`audit_logs`)** terintegrasi.
-- [ ] **T4.2** Notifikasi Real-Time In-App (`onSnapshot` + badge lonceng + suara alert) & Pengaturan Toko (`/dashboard/pengaturan` termasuk info Rekening Bank & QRIS Toko).
+- [x] **T4.1** Halaman Laporan Multi-Periode (`/dashboard/laporan`) membaca `sales_summaries` (**Harian, Bulanan, & Rentang Tanggal Custom** — Omzet Kios vs Online, HPP, Laba Kotor, Kerugian Susut, Laba Bersih) + **Export CSV** + tab **Log Sensitif (`audit_logs`)** terintegrasi (plus Ringkasan Shift Harian tanpa HPP/Laba untuk Karyawan).
+- [x] **T4.2** Notifikasi Real-Time In-App (`onSnapshot` + badge lonceng + suara alert) & Pengaturan Toko (`/dashboard/pengaturan` termasuk info Rekening Bank & QRIS Toko, kontrol Owner penuh vs Admin terbatas + audit log).
 
 ---
 
-## Phase X: Verification Log (Tahap 0, Tahap 1, Tahap 2 & Tahap 3)
-- [x] `pnpm test` (10 file, 44 test lulus termasuk domain orders, pricing rounding, RBAC, settings fail-closed, Zod schemas, dan generator PDF `jsPDF`)
+## Phase X: Verification Log (Tahap 0, Tahap 1, Tahap 2, Tahap 3 & Tahap 4)
+- [x] `pnpm test` (13 file, 58 test lulus termasuk domain reports/CSV/shift isolation, defensive `breakdownByPaymentMethod ?? {}`, notifications merge/routing, store settings Owner/Admin Zod & QRIS URL guard, orders, pricing rounding, RBAC, settings fail-closed, dan generator PDF `jsPDF`)
 - [x] `pnpm run typecheck` (`tsc --noEmit`, 0 error)
 - [x] `pnpm run lint` (`eslint .`, 0 error)
-- [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/[receiptId]`, `/dashboard`, `/dashboard/kasir`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users`)
-- [x] Smoke test HTTP `next start` (`GET /`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/smoke-check`, `/dashboard`, `/dashboard/kasir`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users` -> 200, `emDash=False`)
-- Date: 2026-12-24
+- [x] `pnpm run build` (Next.js 16.5.3 Turbopack sukses: `/`, `/_not-found`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/[receiptId]`, `/dashboard`, `/dashboard/kasir`, `/dashboard/laporan`, `/dashboard/pengaturan`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users`)
+- [x] Smoke test HTTP `next start` (`GET /`, `/api/health`, `/login`, `/staff/login`, `/pesan`, `/riwayat`, `/nota/smoke-check`, `/dashboard`, `/dashboard/kasir`, `/dashboard/pesanan`, `/dashboard/stok`, `/dashboard/users`, `/dashboard/laporan`, `/dashboard/pengaturan` -> 200, `emDash=False`)
+- Date: 2026-12-25

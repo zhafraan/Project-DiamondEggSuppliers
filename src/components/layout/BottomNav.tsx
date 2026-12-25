@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  BarChart3,
   Boxes,
   ClipboardList,
   Home,
@@ -12,10 +13,9 @@ import {
   ShieldCheck,
   ShoppingBag,
   UserCheck,
-  Users,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { canManageUsers, isStaffRole } from "@/lib/domain/roles";
+import { isStaffRole } from "@/lib/domain/roles";
 
 interface NavItem {
   href: string;
@@ -57,15 +57,12 @@ export function BottomNav({ variant }: BottomNavProps) {
         label: "Stok",
         icon: Boxes,
       },
+      {
+        href: "/dashboard/laporan",
+        label: "Laporan",
+        icon: BarChart3,
+      },
     ];
-
-    if (canManageUsers(profile?.role)) {
-      items.push({
-        href: "/dashboard/users",
-        label: "User",
-        icon: Users,
-      });
-    }
   } else if (profile && isStaffRole(profile.role) && profile.isActive) {
     items = [
       {

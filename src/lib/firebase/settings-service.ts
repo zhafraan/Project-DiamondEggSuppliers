@@ -1,5 +1,26 @@
-import { doc, getDoc, onSnapshot, type Unsubscribe } from "firebase/firestore";
-import { STORE_SETTINGS_DOC_ID, type StoreSettings } from "@/types/domain";
+import {
+  collection,
+  doc,
+  getDoc,
+  onSnapshot,
+  runTransaction,
+  type Unsubscribe,
+} from "firebase/firestore";
+import { normalizeIndonesianPhone } from "@/lib/domain/phone";
+import {
+  canEditStoreIdentityAndPolicies,
+  canManageStoreSettings,
+} from "@/lib/domain/roles";
+import { roundKg } from "@/lib/domain/stock";
+import {
+  updateStoreSettingsAdminSchema,
+  updateStoreSettingsOwnerSchema,
+} from "@/types/api";
+import {
+  STORE_SETTINGS_DOC_ID,
+  type StoreSettings,
+  type UserProfile,
+} from "@/types/domain";
 import { getFirebaseDb, toIsoDateString } from "./client";
 import {
   reportFirestoreSyncError,
@@ -105,4 +126,195 @@ export async function getStoreSettingsOnce(): Promise<StoreSettings | null> {
     return null;
   }
   return parseStoreSettings(snap.id, snap.data() as Record<string, unknown>);
+}
+
+export interface UpdateStoreSettingsInput {
+  actor: Pick<UserProfile, "id" | "role">;
+  storeName: string;
+  storeAddress: string;
+  storeWhatsapp: string;
+  defaultDeliveryFee: number;
+  freeDeliveryMinKg: number;
+  allowManualDeliveryFee: boolean;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  qrisImageUrl: string;
+  reason: string;
+}
+
+export async function updateStoreSettings(
+  input: UpdateStoreSettingsInput,
+): Promise<StoreSettings> {
+  if (!canManageStoreSettings(input.actor.role)) {
+    throw new Error(
+      "Hanya Owner dan Admin yang berwenang mengubah pengaturan toko.",
+    );
+  }
+
+  const isOwner = canEditStoreIdentityAndPolicies(input.actor.role);
+  const db = getFirebaseDb();
+  const settingsRef = doc(db, "settings", STORE_SETTINGS_DOC_ID);
+  const auditRef = doc(collection(db, "audit_logs"));
+  const nowIso = new Date().toISOString();
+
+  if (isOwner) {
+    const parsed = updateStoreSettingsOwnerSchema.safeParse({
+      storeName: input.storeName,
+      storeAddress: input.storeAddress,
+      storeWhatsapp: input.storeWhatsapp,
+      defaultDeliveryFee: input.defaultDeliveryFee,
+      freeDeliveryMinKg: input.freeDeliveryMinKg,
+      allowManualDeliveryFee: input.allowManualDeliveryFee,
+      bankName: input.bankName,
+      bankAccountNumber: input.bankAccountNumber,
+      bankAccountHolder: input.bankAccountHolder,
+      qrisImageUrl: input.qrisImageUrl,
+      reason: input.reason,
+    });
+    if (!parsed.success) {
+      throw new Error(
+        parsed.error.issues[0]?.message ?? "Input pengaturan toko tidak valid.",
+      );
+    }
+
+    const normalizedWa = parsed.data.storeWhatsapp
+      ? normalizeIndonesianPhone(parsed.data.storeWhatsapp)
+      : "";
+
+    const nextPayload: Omit<StoreSettings, "id"> = {
+      storeName: parsed.data.storeName.trim(),
+      storeAddress: parsed.data.storeAddress.trim(),
+      storeWhatsapp: normalizedWa,
+      defaultDeliveryFee: Math.round(parsed.data.defaultDeliveryFee),
+      freeDeliveryMinKg: roundKg(parsed.data.freeDeliveryMinKg),
+      allowManualDeliveryFee: parsed.data.allowManualDeliveryFee,
+      bankName: parsed.data.bankName.trim(),
+      bankAccountNumber: parsed.data.bankAccountNumber.trim(),
+      bankAccountHolder: parsed.data.bankAccountHolder.trim(),
+      qrisImageUrl: parsed.data.qrisImageUrl.trim(),
+      bootstrapped: true,
+      updatedAt: nowIso,
+    };
+
+    return runTransaction(db, async (tx) => {
+      const snap = await tx.get(settingsRef);
+      const before = snap.exists()
+        ? parseStoreSettings(
+            snap.id,
+            snap.data() as Record<string, unknown>,
+          )
+        : FALLBACK_STORE_SETTINGS;
+
+      tx.set(settingsRef, {
+        id: STORE_SETTINGS_DOC_ID,
+        ...nextPayload,
+      });
+
+      tx.set(auditRef, {
+        id: auditRef.id,
+        actorId: input.actor.id,
+        actorRole: input.actor.role,
+        action: "UPDATE_STORE_SETTINGS",
+        targetCollection: "settings",
+        targetId: STORE_SETTINGS_DOC_ID,
+        beforeData: {
+          storeName: before.storeName,
+          storeWhatsapp: before.storeWhatsapp,
+          defaultDeliveryFee: before.defaultDeliveryFee,
+          freeDeliveryMinKg: before.freeDeliveryMinKg,
+          allowManualDeliveryFee: before.allowManualDeliveryFee,
+          bankName: before.bankName ?? "",
+          bankAccountNumber: before.bankAccountNumber ?? "",
+        },
+        afterData: {
+          storeName: nextPayload.storeName,
+          storeWhatsapp: nextPayload.storeWhatsapp,
+          defaultDeliveryFee: nextPayload.defaultDeliveryFee,
+          freeDeliveryMinKg: nextPayload.freeDeliveryMinKg,
+          allowManualDeliveryFee: nextPayload.allowManualDeliveryFee,
+          bankName: nextPayload.bankName ?? "",
+          bankAccountNumber: nextPayload.bankAccountNumber ?? "",
+        },
+        reason: parsed.data.reason.trim(),
+        createdAt: nowIso,
+      });
+
+      return {
+        id: STORE_SETTINGS_DOC_ID,
+        ...nextPayload,
+      };
+    });
+  }
+
+  // Admin: restricted to delivery fee rules & bank/QRIS info only
+  const parsedAdmin = updateStoreSettingsAdminSchema.safeParse({
+    defaultDeliveryFee: input.defaultDeliveryFee,
+    freeDeliveryMinKg: input.freeDeliveryMinKg,
+    bankName: input.bankName,
+    bankAccountNumber: input.bankAccountNumber,
+    bankAccountHolder: input.bankAccountHolder,
+    qrisImageUrl: input.qrisImageUrl,
+    reason: input.reason,
+  });
+  if (!parsedAdmin.success) {
+    throw new Error(
+      parsedAdmin.error.issues[0]?.message ??
+        "Input pengaturan ongkir atau pembayaran tidak valid.",
+    );
+  }
+
+  const adminPatch = {
+    defaultDeliveryFee: Math.round(parsedAdmin.data.defaultDeliveryFee),
+    freeDeliveryMinKg: roundKg(parsedAdmin.data.freeDeliveryMinKg),
+    bankName: parsedAdmin.data.bankName.trim(),
+    bankAccountNumber: parsedAdmin.data.bankAccountNumber.trim(),
+    bankAccountHolder: parsedAdmin.data.bankAccountHolder.trim(),
+    qrisImageUrl: parsedAdmin.data.qrisImageUrl.trim(),
+    updatedAt: nowIso,
+  };
+
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(settingsRef);
+    if (!snap.exists()) {
+      throw new Error(
+        "Dokumen settings/store_config belum diinisialisasi. Minta Owner menyimpan pengaturan awal terlebih dahulu.",
+      );
+    }
+
+    const before = parseStoreSettings(
+      snap.id,
+      snap.data() as Record<string, unknown>,
+    );
+
+    tx.update(settingsRef, adminPatch);
+
+    tx.set(auditRef, {
+      id: auditRef.id,
+      actorId: input.actor.id,
+      actorRole: input.actor.role,
+      action: "UPDATE_STORE_SETTINGS",
+      targetCollection: "settings",
+      targetId: STORE_SETTINGS_DOC_ID,
+      beforeData: {
+        defaultDeliveryFee: before.defaultDeliveryFee,
+        freeDeliveryMinKg: before.freeDeliveryMinKg,
+        bankName: before.bankName ?? "",
+        bankAccountNumber: before.bankAccountNumber ?? "",
+      },
+      afterData: {
+        defaultDeliveryFee: adminPatch.defaultDeliveryFee,
+        freeDeliveryMinKg: adminPatch.freeDeliveryMinKg,
+        bankName: adminPatch.bankName,
+        bankAccountNumber: adminPatch.bankAccountNumber,
+      },
+      reason: parsedAdmin.data.reason.trim(),
+      createdAt: nowIso,
+    });
+
+    return {
+      ...before,
+      ...adminPatch,
+    };
+  });
 }

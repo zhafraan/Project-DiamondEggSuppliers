@@ -2,9 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   canAdjustStockManually,
   canEditProductPrices,
+  canEditStoreIdentityAndPolicies,
+  canExportReportsCsv,
+  canManageStoreSettings,
   canManageTargetUser,
   canManageUsers,
   canPlaceOnlineOrder,
+  canViewAuditLogs,
+  canViewFinancialReports,
+  canViewShiftSummary,
   canVoidTransactions,
   getAssignableRolesForActor,
   getRoleLabel,
@@ -48,6 +54,32 @@ describe("RBAC role helpers", () => {
     expect(canPlaceOnlineOrder("owner")).toBe(true);
     expect(canPlaceOnlineOrder("admin")).toBe(true);
     expect(canPlaceOnlineOrder("karyawan")).toBe(false);
+
+    expect(canViewFinancialReports("owner")).toBe(true);
+    expect(canViewFinancialReports("admin")).toBe(true);
+    expect(canViewFinancialReports("karyawan")).toBe(false);
+    expect(canViewFinancialReports("customer")).toBe(false);
+
+    expect(canViewShiftSummary("owner")).toBe(true);
+    expect(canViewShiftSummary("admin")).toBe(true);
+    expect(canViewShiftSummary("karyawan")).toBe(true);
+    expect(canViewShiftSummary("customer")).toBe(false);
+
+    expect(canExportReportsCsv("owner")).toBe(true);
+    expect(canExportReportsCsv("admin")).toBe(true);
+    expect(canExportReportsCsv("karyawan")).toBe(false);
+
+    expect(canViewAuditLogs("owner")).toBe(true);
+    expect(canViewAuditLogs("admin")).toBe(true);
+    expect(canViewAuditLogs("karyawan")).toBe(false);
+
+    expect(canManageStoreSettings("owner")).toBe(true);
+    expect(canManageStoreSettings("admin")).toBe(true);
+    expect(canManageStoreSettings("karyawan")).toBe(false);
+
+    expect(canEditStoreIdentityAndPolicies("owner")).toBe(true);
+    expect(canEditStoreIdentityAndPolicies("admin")).toBe(false);
+    expect(canEditStoreIdentityAndPolicies("karyawan")).toBe(false);
   });
 
   it("enforces owner vs admin hierarchy and blocks self-modification", () => {

@@ -88,7 +88,7 @@ const ROADMAP_STAGES = [
     title: "Kasir Kios (POS), Pemesanan Online, Kartu Kurir & Nota PDF/WA",
     detail:
       "Kasir cepat preset 1-tap, etalase + Pesan Cepat WA, checkout COD dan Transfer/QRIS toko, kartu kurir lapangan, void khusus Admin/Owner, dan nota PDF + WhatsApp.",
-    status: "Aktif",
+    status: "Selesai",
     done: true,
   },
   {
@@ -96,8 +96,8 @@ const ROADMAP_STAGES = [
     title: "Laporan Harian/Bulanan/Custom + CSV & Notifikasi In-App",
     detail:
       "Rekap omzet kios vs online, HPP, laba kotor, kerugian susut, laba bersih, export CSV, tab log sensitif, lonceng notifikasi real-time, dan pengaturan rekening/QRIS toko.",
-    status: "Terjadwal",
-    done: false,
+    status: "Aktif",
+    done: true,
   },
 ];
 

@@ -235,3 +235,87 @@ export const voidOrderSchema = z.object({
     .min(5, "Alasan Void/pembatalan wajib diisi (minimal 5 karakter).")
     .max(250, "Alasan maksimal 250 karakter."),
 });
+
+export function isSafeQrisImageUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return true;
+  }
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return !/\s/.test(trimmed);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const optionalIndonesianPhoneSchema = z
+  .string()
+  .trim()
+  .refine((val) => val.length === 0 || isValidIndonesianPhone(val), {
+    message:
+      "Format nomor WhatsApp toko tidak valid (contoh: 081234567890 atau 6281234567890).",
+  });
+
+const qrisImageUrlSchema = z
+  .string()
+  .trim()
+  .max(500, "Tautan gambar QRIS maksimal 500 karakter.")
+  .refine((val) => isSafeQrisImageUrl(val), {
+    message:
+      "Tautan gambar QRIS harus diawali https:// atau path lokal seperti /images/qris-toko.png.",
+  });
+
+const operationalSettingsFields = {
+  defaultDeliveryFee: z
+    .number()
+    .finite("Ongkos kirim standar tidak valid.")
+    .min(0, "Ongkos kirim standar tidak boleh negatif."),
+  freeDeliveryMinKg: z
+    .number()
+    .finite("Batas gratis ongkir tidak valid.")
+    .min(0, "Batas gratis ongkir tidak boleh negatif."),
+  bankName: z
+    .string()
+    .trim()
+    .max(60, "Nama bank maksimal 60 karakter."),
+  bankAccountNumber: z
+    .string()
+    .trim()
+    .max(40, "Nomor rekening maksimal 40 karakter.")
+    .refine((val) => val.length === 0 || /^[0-9\s-]+$/.test(val), {
+      message: "Nomor rekening hanya boleh berisi angka, spasi, atau tanda hubung.",
+    }),
+  bankAccountHolder: z
+    .string()
+    .trim()
+    .max(80, "Nama pemilik rekening maksimal 80 karakter."),
+  qrisImageUrl: qrisImageUrlSchema,
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Alasan perubahan pengaturan wajib diisi (minimal 3 karakter).")
+    .max(200, "Alasan maksimal 200 karakter."),
+};
+
+export const updateStoreSettingsAdminSchema = z.object({
+  ...operationalSettingsFields,
+});
+
+export const updateStoreSettingsOwnerSchema = z.object({
+  storeName: z
+    .string()
+    .trim()
+    .min(2, "Nama toko minimal 2 karakter.")
+    .max(100, "Nama toko maksimal 100 karakter."),
+  storeAddress: z
+    .string()
+    .trim()
+    .max(250, "Alamat toko maksimal 250 karakter."),
+  storeWhatsapp: optionalIndonesianPhoneSchema,
+  allowManualDeliveryFee: z.boolean(),
+  ...operationalSettingsFields,
+});

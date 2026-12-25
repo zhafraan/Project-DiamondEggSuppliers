@@ -51,6 +51,40 @@ export function canPlaceOnlineOrder(
   return role === "customer" || role === "owner" || role === "admin";
 }
 
+export function canViewFinancialReports(
+  role: UserRole | null | undefined,
+): boolean {
+  return isAdminOrOwnerRole(role);
+}
+
+export function canViewShiftSummary(
+  role: UserRole | null | undefined,
+): boolean {
+  return isStaffRole(role);
+}
+
+export function canExportReportsCsv(
+  role: UserRole | null | undefined,
+): boolean {
+  return isAdminOrOwnerRole(role);
+}
+
+export function canViewAuditLogs(role: UserRole | null | undefined): boolean {
+  return isAdminOrOwnerRole(role);
+}
+
+export function canManageStoreSettings(
+  role: UserRole | null | undefined,
+): boolean {
+  return isAdminOrOwnerRole(role);
+}
+
+export function canEditStoreIdentityAndPolicies(
+  role: UserRole | null | undefined,
+): boolean {
+  return role === "owner";
+}
+
 export function getAssignableRolesForActor(actorRole: UserRole): UserRole[] {
   if (actorRole === "owner") {
     return ["owner", "admin", "karyawan", "customer"];
