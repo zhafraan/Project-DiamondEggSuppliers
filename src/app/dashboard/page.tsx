@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   Boxes,
   CheckCircle2,
   ClipboardList,
+  Settings,
   ShoppingBag,
   Users,
 } from "lucide-react";
@@ -18,7 +20,9 @@ import { formatRupiah } from "@/lib/domain/pricing";
 import {
   STAFF_ROLES,
   canEditProductPrices,
+  canManageStoreSettings,
   canManageUsers,
+  canViewFinancialReports,
   getRoleLabel,
 } from "@/lib/domain/roles";
 import {
@@ -52,6 +56,8 @@ function DashboardOverviewContent() {
 
   const showUserManagement = canManageUsers(profile?.role);
   const canSeePriceControls = canEditProductPrices(profile?.role);
+  const canSeeFinancialReports = canViewFinancialReports(profile?.role);
+  const showStoreSettings = canManageStoreSettings(profile?.role);
   const lowStock = product
     ? isLowStock(product.stockInKg, product.minStockThresholdKg)
     : false;
@@ -249,6 +255,33 @@ function DashboardOverviewContent() {
           </span>
         </Link>
 
+        <Link
+          href="/dashboard/laporan"
+          className="group flex flex-col justify-between rounded-[20px] border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-surface-subtle/35"
+        >
+          <div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-primary text-canvas">
+              <BarChart3 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 font-display text-xl font-bold text-ink">
+              {canSeeFinancialReports
+                ? "Laporan Penjualan, CSV & Log Sensitif"
+                : "Ringkasan Shift Harian"}
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+              {canSeeFinancialReports
+                ? "Pantau omzet kios vs online, HPP, laba kotor, kerugian susut, laba bersih (Harian/Bulanan/Custom), export CSV, dan tab audit_logs."
+                : "Pantau rekap omzet dan berat telur terjual pada shift hari ini sesuai kewenangan Karyawan."}
+            </p>
+          </div>
+          <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+            <span>
+              {canSeeFinancialReports ? "Buka Laporan & Audit" : "Buka Ringkasan Shift"}
+            </span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </span>
+        </Link>
+
         {showUserManagement ? (
           <Link
             href="/dashboard/users"
@@ -279,46 +312,41 @@ function DashboardOverviewContent() {
             <ul className="mt-3 space-y-2 text-sm text-ink-muted">
               <li>
                 Dapat menjalankan Kasir Kios, memproses pesanan &amp; COD
-                lapangan, serta mencatat stok masuk (+ HPP) dan telur pecah.
+                lapangan, melihat shift harian, serta mencatat stok masuk (+
+                HPP) dan telur pecah.
               </li>
               <li>
                 Tidak dapat mengubah harga jual, melakukan Void transaksi,
-                opname stok manual, atau mengelola akun pengguna.
+                melihat HPP/laba, opname stok manual, atau mengubah pengaturan
+                toko.
               </li>
             </ul>
           </div>
         )}
-      </section>
 
-      <section className="rounded-[20px] border border-border bg-surface p-6">
-        <h2 className="font-display text-lg font-bold text-ink">
-          Modul Tahap Berikutnya (Tahap 4)
-        </h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          Menu berikut dijadwalkan pada tahap akhir sesuai peta pengembangan:
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-[12px] bg-canvas p-4">
-            <p className="text-xs font-semibold text-primary">Tahap 4</p>
-            <p className="mt-1 text-sm font-semibold text-ink">
-              Laporan Omzet, HPP, Susut &amp; Laba + Export CSV
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Periode harian, bulanan, dan rentang tanggal custom terintegrasi
-              dengan tab Log Sensitif (audit_logs).
-            </p>
-          </div>
-          <div className="rounded-[12px] bg-canvas p-4">
-            <p className="text-xs font-semibold text-primary">Tahap 4</p>
-            <p className="mt-1 text-sm font-semibold text-ink">
-              Notifikasi In-App &amp; Pengaturan Rekening/QRIS Toko
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              Lonceng notifikasi real-time (suara alert) serta form pengaturan
-              ongkir, nomor rekening, dan QRIS toko.
-            </p>
-          </div>
-        </div>
+        {showStoreSettings && (
+          <Link
+            href="/dashboard/pengaturan"
+            className="group flex flex-col justify-between rounded-[20px] border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-surface-subtle/35"
+          >
+            <div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-accent text-deep-dark">
+                <Settings className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <h2 className="mt-4 font-display text-xl font-bold text-ink">
+                Pengaturan Toko, Ongkir &amp; Rekening/QRIS
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                Atur tarif ongkir standar, syarat gratis ongkir, nomor rekening
+                bank, gambar QRIS statis toko, serta identitas kontak WhatsApp.
+              </p>
+            </div>
+            <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+              <span>Buka Pengaturan Toko</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
+        )}
       </section>
     </div>
   );

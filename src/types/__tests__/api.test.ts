@@ -3,12 +3,15 @@ import {
   adjustDeliveryFeeSchema,
   completeCustomerProfileSchema,
   damagedStockInputSchema,
+  isSafeQrisImageUrl,
   onlineOrderSchema,
   posCheckoutSchema,
   restockInputSchema,
   staffLoginSchema,
   stockAdjustmentInputSchema,
   updateProductPricingSchema,
+  updateStoreSettingsAdminSchema,
+  updateStoreSettingsOwnerSchema,
   voidOrderSchema,
 } from "../api";
 
@@ -182,5 +185,55 @@ describe("Tahap 2 Zod schemas", () => {
 
     expect(voidOrderSchema.safeParse({ reason: "batal" }).success).toBe(true);
     expect(voidOrderSchema.safeParse({ reason: "no" }).success).toBe(false);
+  });
+
+  it("validates store settings schemas for Owner & Admin and blocks unsafe QRIS URLs", () => {
+    expect(isSafeQrisImageUrl("")).toBe(true);
+    expect(isSafeQrisImageUrl("/images/qris-toko.png")).toBe(true);
+    expect(isSafeQrisImageUrl("https://cdn.example.com/qris.png")).toBe(true);
+    expect(isSafeQrisImageUrl("javascript:alert(1)")).toBe(false);
+    expect(isSafeQrisImageUrl("data:image/svg+xml,<svg/>")).toBe(false);
+    expect(isSafeQrisImageUrl("//evil.example/qris.png")).toBe(false);
+    expect(isSafeQrisImageUrl("http://insecure.example/qris.png")).toBe(false);
+
+    expect(
+      updateStoreSettingsOwnerSchema.safeParse({
+        storeName: "Diamond Egg Suppliers",
+        storeAddress: "Jl. Pasar Induk No. 1",
+        storeWhatsapp: "081234567890",
+        allowManualDeliveryFee: true,
+        defaultDeliveryFee: 10000,
+        freeDeliveryMinKg: 20,
+        bankName: "BCA",
+        bankAccountNumber: "1234-5678-90",
+        bankAccountHolder: "Diamond Egg Suppliers",
+        qrisImageUrl: "/images/qris-toko.png",
+        reason: "Konfigurasi awal toko",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      updateStoreSettingsAdminSchema.safeParse({
+        defaultDeliveryFee: 12000,
+        freeDeliveryMinKg: 30,
+        bankName: "BRI",
+        bankAccountNumber: "0099112233",
+        bankAccountHolder: "Diamond Egg",
+        qrisImageUrl: "https://example.com/qris.jpg",
+        reason: "Pembaruan ongkir dan rekening",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      updateStoreSettingsAdminSchema.safeParse({
+        defaultDeliveryFee: -100,
+        freeDeliveryMinKg: 20,
+        bankName: "BCA",
+        bankAccountNumber: "abc123",
+        bankAccountHolder: "Diamond Egg",
+        qrisImageUrl: "javascript:alert(1)",
+        reason: "ok",
+      }).success,
+    ).toBe(false);
   });
 });

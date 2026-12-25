@@ -97,10 +97,39 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Pengaturan toko: store_config dapat dibaca publik, hanya Admin/Owner yang bisa mengubah
+    // Pengaturan toko: store_config dapat dibaca publik.
+    // Owner dapat membuat & mengubah seluruh pengaturan; Admin terbatas pada tarif ongkir & info rekening/QRIS.
     match /settings/{settingId} {
       allow read: if settingId == 'store_config' || isActiveStaff();
-      allow create, update: if isAdminOrOwner();
+      allow create: if isOwner()
+        && request.resource.data.defaultDeliveryFee is number
+        && request.resource.data.defaultDeliveryFee >= 0
+        && request.resource.data.freeDeliveryMinKg is number
+        && request.resource.data.freeDeliveryMinKg >= 0;
+      allow update: if (
+          isOwner()
+          && request.resource.data.defaultDeliveryFee is number
+          && request.resource.data.defaultDeliveryFee >= 0
+          && request.resource.data.freeDeliveryMinKg is number
+          && request.resource.data.freeDeliveryMinKg >= 0
+        )
+        || (
+          isAdmin()
+          && settingId == 'store_config'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'defaultDeliveryFee',
+            'freeDeliveryMinKg',
+            'bankName',
+            'bankAccountNumber',
+            'bankAccountHolder',
+            'qrisImageUrl',
+            'updatedAt'
+          ])
+          && request.resource.data.defaultDeliveryFee is number
+          && request.resource.data.defaultDeliveryFee >= 0
+          && request.resource.data.freeDeliveryMinKg is number
+          && request.resource.data.freeDeliveryMinKg >= 0
+        );
       allow delete: if false;
     }
 

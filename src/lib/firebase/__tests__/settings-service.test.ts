@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FALLBACK_STORE_SETTINGS,
+  buildStoreSettingsAuditSnapshots,
   parseStoreSettings,
 } from "../settings-service";
 
@@ -47,5 +48,39 @@ describe("parseStoreSettings", () => {
     expect(parsed.qrisImageUrl).toBe("https://example.com/qris.png");
     expect(parsed.bootstrapped).toBe(true);
     expect(FALLBACK_STORE_SETTINGS.allowManualDeliveryFee).toBe(false);
+  });
+
+  it("captures all sensitive payment and identity fields in audit snapshots per role scope", () => {
+    const before = {
+      ...FALLBACK_STORE_SETTINGS,
+      storeAddress: "Jl. Lama No. 1",
+      bankAccountHolder: "Pemilik Lama",
+      qrisImageUrl: "/images/qris-lama.png",
+    };
+    const after = {
+      ...before,
+      storeAddress: "Jl. Baru No. 9",
+      bankAccountHolder: "Diamond Egg Suppliers",
+      qrisImageUrl: "https://cdn.example.com/qris-baru.png",
+    };
+
+    const adminAudit = buildStoreSettingsAuditSnapshots(before, after, "admin");
+    expect(adminAudit.beforeData).toMatchObject({
+      bankAccountHolder: "Pemilik Lama",
+      qrisImageUrl: "/images/qris-lama.png",
+    });
+    expect(adminAudit.afterData).toMatchObject({
+      bankAccountHolder: "Diamond Egg Suppliers",
+      qrisImageUrl: "https://cdn.example.com/qris-baru.png",
+    });
+    expect("storeAddress" in adminAudit.afterData).toBe(false);
+    expect("allowManualDeliveryFee" in adminAudit.afterData).toBe(false);
+
+    const ownerAudit = buildStoreSettingsAuditSnapshots(before, after, "owner");
+    expect(ownerAudit.beforeData.storeAddress).toBe("Jl. Lama No. 1");
+    expect(ownerAudit.afterData.storeAddress).toBe("Jl. Baru No. 9");
+    expect(ownerAudit.afterData.qrisImageUrl).toBe(
+      "https://cdn.example.com/qris-baru.png",
+    );
   });
 });

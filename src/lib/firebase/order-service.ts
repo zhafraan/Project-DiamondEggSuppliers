@@ -10,7 +10,7 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
-import { getPeriodKeys } from "@/lib/domain/date";
+import { getPeriodKeys, getWibDayIsoBounds } from "@/lib/domain/date";
 import {
   buildSalesSummaryDelta,
   calculateCashChange,
@@ -257,6 +257,45 @@ export function subscribeOrders(
       reportFirestoreSyncError(error);
       onError(
         new Error(error.message || "Gagal memuat daftar pesanan real-time."),
+      );
+    },
+  );
+}
+
+export function subscribeOrdersForWibDate(
+  dateKey: string,
+  onData: (orders: Order[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  const bounds = getWibDayIsoBounds(dateKey);
+  if (!bounds) {
+    onError(new Error("Tanggal shift tidak valid."));
+    return () => {};
+  }
+
+  const db = getFirebaseDb();
+  const dailyOrdersQuery = query(
+    collection(db, "orders"),
+    where("createdAt", ">=", bounds.startIso),
+    where("createdAt", "<=", bounds.endIso),
+    orderBy("createdAt", "desc"),
+  );
+
+  return onSnapshot(
+    dailyOrdersQuery,
+    (snapshot) => {
+      if (!snapshot.metadata.fromCache) {
+        reportFirestoreSyncHealthy();
+      }
+      const orders = snapshot.docs.map((item) =>
+        parseOrder(item.id, item.data() as Record<string, unknown>),
+      );
+      onData(orders);
+    },
+    (error) => {
+      reportFirestoreSyncError(error);
+      onError(
+        new Error(error.message || "Gagal memuat transaksi shift hari ini."),
       );
     },
   );
