@@ -49,33 +49,59 @@ Ikuti panduan ini langkah demi langkah untuk menyiapkan database, autentikasi, a
 
 ---
 
-## Langkah 5: Inject Akun Owner / Admin / Karyawan & Data Awal di Firebase Console
-Karena menggunakan **Full Client SDK**, akun pengelola dan data awal langsung dibuat melalui Firebase Console (tidak perlu `FIREBASE_ADMIN_*` maupun `APP_BOOTSTRAP_SECRET`).
+## Langkah 5: Inject Akun Owner / Admin / Karyawan & Data Awal ke Firebase
 
-### A. Buat Akun Staff di Firebase Authentication
+Anda dapat menginjeksi ketiga akun pengelola (**Owner**, **Admin**, **Karyawan**) beserta produk dan pengaturan toko secara langsung menggunakan skrip **`pnpm seed:staff`** (`scripts/seed-firebase-staff.mjs`).
+
+### Cara Cepat (Otomatis 1 Perintah via Service Account — Tetap Gratis di Spark Plan)
+1. Buka Firebase Console → ikon **Gear (Project settings)** → tab **Service accounts** → klik **Generate new private key**.
+2. Simpan file JSON tersebut di root proyek dengan nama `serviceAccountKey.json` *(sudah diabaikan di `.gitignore`, tidak akan ter-commit)*.
+3. Jalankan perintah berikut di PowerShell (ganti kata sandi sesuai pilihan Anda):
+   ```powershell
+   $env:SEED_OWNER_PASSWORD="PasswordOwnerAnda123!"
+   $env:SEED_ADMIN_PASSWORD="PasswordAdminAnda123!"
+   $env:SEED_KARYAWAN_PASSWORD="PasswordKaryawanAnda123!"
+   pnpm seed:staff --with-initial-data
+   ```
+4. Skrip akan otomatis membuat/memperbarui 3 akun di **Firebase Authentication** + dokumen peran di **Firestore `users/{uid}`**:
+   - **Owner**: `owner@diamondegg.id` (`role: "owner"`)
+   - **Admin**: `admin@diamondegg.id` (`role: "admin"`)
+   - **Karyawan**: `karyawan@diamondegg.id` (`role: "karyawan"`)
+   - Serta membuat `products/telur-ayam-negeri` dan `settings/store_config` jika belum ada.
+5. Setelah selesai, Anda dapat menghapus file `serviceAccountKey.json` dari lokal bila tidak lagi diperlukan.
+
+### Cara Alternatif Tanpa Service Account (Client SDK via `.env`)
+1. Pastikan variabel `NEXT_PUBLIC_FIREBASE_*` di `.env` sudah terisi.
+2. Jalankan `pnpm seed:staff --with-initial-data` (setelah mengisi `SEED_*_PASSWORD`).
+3. Skrip otomatis mendaftarkan ketiga akun ke **Firebase Authentication** dan menampilkan `UID` + JSON dokumen `users/{ownerUid}` untuk ditempel satu kali di Firestore Console.
+4. Setelah dokumen `users/{ownerUid}` tersimpan di Firestore, jalankan ulang `pnpm seed:staff --with-initial-data` untuk menginjeksi dokumen **Admin**, **Karyawan**, **Produk**, dan **Pengaturan Toko** secara otomatis.
+
+### Referensi Manual di Firebase Console (Jika Diperlukan)
+
+#### A. Buat Akun Staff di Firebase Authentication
 1. Buka **Build → Authentication → Users → Add user**.
 2. Masukkan **Email** dan **Password** untuk akun Owner (atau Admin / Karyawan).
 3. Setelah tersimpan, salin **User UID** akun tersebut.
 
-### B. Buat Dokumen Role di Firestore (`users/{User UID}`)
+#### B. Buat Dokumen Role di Firestore (`users/{User UID}`)
 Buka **Build → Firestore Database → Data → Start collection**:
 - **Collection ID:** `users`
 - **Document ID:** tempel **User UID** dari Langkah A
 - **Fields:**
   - `id` *(string)*: `<User UID>`
-  - `name` *(string)*: `"Pemilik Toko"`
+  - `name` *(string)*: `"Pemilik Diamond Egg"`
   - `phone` *(string)*: `"6281234567890"`
   - `phoneCompleted` *(boolean)*: `true`
-  - `email` *(string)*: `"owner@tokotelur.id"` *(sesuai email di Auth)*
+  - `email` *(string)*: `"owner@diamondegg.id"` *(sesuai email di Auth)*
   - `authProvider` *(string)*: `"password"`
   - `role` *(string)*: `"owner"` *(isi `"owner"`, `"admin"`, atau `"karyawan"`)*
   - `isActive` *(boolean)*: `true`
-  - `createdAt` *(string)*: `"2026-12-24T00:00:00.000Z"`
-  - `updatedAt` *(string)*: `"2026-12-24T00:00:00.000Z"`
+  - `createdAt` *(string)*: `"2026-12-28T00:00:00.000Z"`
+  - `updatedAt` *(string)*: `"2026-12-28T00:00:00.000Z"`
 
 > Ulangi langkah A & B jika ingin menambah akun `admin` atau `karyawan` secara manual dari Console.
 
-### C. Buat Produk Utama (`products/telur-ayam-negeri`)
+#### C. Buat Produk Utama (`products/telur-ayam-negeri`)
 Buat collection **`products`** dengan Document ID **`telur-ayam-negeri`**:
 - `id` *(string)*: `"telur-ayam-negeri"`
 - `name` *(string)*: `"Telur Ayam Negeri"`
@@ -83,24 +109,24 @@ Buat collection **`products`** dengan Document ID **`telur-ayam-negeri`**:
 - `stockInKg` *(number)*: `100` *(sesuaikan stok awal Anda)*
 - `crateWeightKg` *(number)*: `10`
 - `pricePerKg` *(number)*: `28000`
-- `pricePerCrate` *(number)*: `275000`
-- `latestCostPerKg` *(number)*: `24000`
+- `pricePerCrate` *(number)*: `270000`
+- `latestCostPerKg` *(number)*: `24500`
 - `minStockThresholdKg` *(number)*: `20`
 - `isAvailable` *(boolean)*: `true`
-- `updatedAt` *(string)*: `"2026-12-24T00:00:00.000Z"`
+- `updatedAt` *(string)*: `"2026-12-28T00:00:00.000Z"`
 
-### D. Buat Konfigurasi Toko (`settings/store_config`)
+#### D. Buat Konfigurasi Toko (`settings/store_config`)
 Buat collection **`settings`** dengan Document ID **`store_config`**:
 - `id` *(string)*: `"store_config"`
 - `storeName` *(string)*: `"Diamond Egg Suppliers"`
-- `storeAddress` *(string)*: `"Jl. Pasar Utama No. 1"`
+- `storeAddress` *(string)*: `"Gg. III, Mulyoharjo, Kec. Pemalang, Kabupaten Pemalang, Jawa Tengah 52313"`
 - `storeWhatsapp` *(string)*: `"6281234567890"`
 - `defaultDeliveryFee` *(number)*: `10000`
-- `freeDeliveryMinKg` *(number)*: `30`
+- `freeDeliveryMinKg` *(number)*: `20`
 - `allowManualDeliveryFee` *(boolean)*: `true`
 - `bankName` *(string)*: `"BCA"` *(opsional, isi sesuai rekening toko)*
 - `bankAccountNumber` *(string)*: `""`
 - `bankAccountHolder` *(string)*: `"Diamond Egg Suppliers"`
 - `qrisImageUrl` *(string)*: `""` *(opsional, path gambar QRIS statis di `public/images/...`)*
 - `bootstrapped` *(boolean)*: `true`
-- `updatedAt` *(string)*: `"2026-12-24T00:00:00.000Z"`
+- `updatedAt` *(string)*: `"2026-12-28T00:00:00.000Z"`

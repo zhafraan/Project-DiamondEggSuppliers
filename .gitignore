@@ -29,6 +29,7 @@ yarn-error.log*
 .env*.local
 *firebase-adminsdk*.json
 service-account*.json
+serviceAccountKey.json
 
 # Vercel
 .vercel
