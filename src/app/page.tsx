@@ -559,7 +559,7 @@ export default function HomePage() {
       </main>
 
       <footer className="bg-deep-dark pb-[calc(5rem+env(safe-area-inset-bottom))] text-canvas md:pb-0">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-4 border-t border-white/12 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-5 border-t border-white/12 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-5">
           <div className="space-y-1.5">
             <Image
               src="/images/diamond-egg-lockup.jpg"
@@ -573,49 +573,60 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <a
-              href="#produk"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
-            >
-              Produk
-            </a>
-            <a
-              href="#manfaat-telur"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
-            >
-              Manfaat Telur
-            </a>
-            <a
-              href="#tentang-kami"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
-            >
-              Tentang Kami
-            </a>
-            <a
-              href="#kontak-kami"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
-            >
-              Kontak
-            </a>
-            <Link
-              href="/pesan"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
-            >
-              Pesan
-            </Link>
-            <Link
-              href="/riwayat"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
-            >
-              Riwayat
-            </Link>
-            <Link
-              href="/login"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white"
-            >
-              Masuk
-            </Link>
+          <div className="grid grid-cols-2 gap-x-8 border-t border-white/12 pt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2 sm:border-t-0 sm:pt-0">
+            <div className="flex flex-col sm:contents">
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent sm:hidden">
+                Halaman
+              </p>
+              <a
+                href="#produk"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-start text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white sm:justify-center sm:px-1"
+              >
+                Produk
+              </a>
+              <a
+                href="#manfaat-telur"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-start text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white sm:justify-center sm:px-1"
+              >
+                Manfaat Telur
+              </a>
+              <a
+                href="#tentang-kami"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-start text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white sm:justify-center sm:px-1"
+              >
+                Tentang Kami
+              </a>
+              <a
+                href="#kontak-kami"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-start text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white sm:justify-center sm:px-1"
+              >
+                Kontak
+              </a>
+            </div>
+
+            <div className="flex flex-col sm:contents">
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent sm:hidden">
+                Layanan
+              </p>
+              <Link
+                href="/pesan"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-start text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white sm:justify-center sm:px-1"
+              >
+                Pesan
+              </Link>
+              <Link
+                href="/riwayat"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-start text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white sm:justify-center sm:px-1"
+              >
+                Riwayat
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-start text-sm font-medium text-ink-dark-muted transition-colors duration-150 hover:text-white sm:justify-center sm:px-1"
+              >
+                Masuk
+              </Link>
+            </div>
           </div>
         </div>
       </footer>
