@@ -112,16 +112,16 @@ describe("Tahap 2 Zod schemas", () => {
     expect(
       posCheckoutSchema.safeParse({
         unitType: "kg",
-        quantity: 0.5,
+        quantity: 1,
         paymentMethod: "cash",
-        cashReceived: 20000,
+        cashReceived: 30000,
       }).success,
     ).toBe(true);
 
     expect(
       posCheckoutSchema.safeParse({
         unitType: "kg",
-        quantity: 0.25,
+        quantity: 0.5,
         paymentMethod: "cash",
       }).success,
     ).toBe(false);

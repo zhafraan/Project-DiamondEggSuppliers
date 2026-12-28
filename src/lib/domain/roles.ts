@@ -109,7 +109,7 @@ export function canManageTargetUser(
   if (!isAdminOrOwnerRole(actorRole)) {
     return {
       ok: false,
-      reason: "Role Anda tidak memiliki izin mengelola daftar pengguna.",
+      reason: "Peran Anda tidak memiliki izin untuk mengelola daftar pengguna.",
     };
   }
 
@@ -117,7 +117,7 @@ export function canManageTargetUser(
     return {
       ok: false,
       reason:
-        "Anda tidak dapat mengubah role atau menonaktifkan akun sendiri.",
+        "Anda tidak dapat mengubah peran atau menonaktifkan akun sendiri.",
     };
   }
 
@@ -136,7 +136,7 @@ export function canManageTargetUser(
   if (!adminEditableRoles.includes(nextRole)) {
     return {
       ok: false,
-      reason: "Admin hanya dapat menetapkan role Karyawan atau Pembeli.",
+      reason: "Admin hanya dapat menetapkan peran Karyawan atau Pembeli.",
     };
   }
 

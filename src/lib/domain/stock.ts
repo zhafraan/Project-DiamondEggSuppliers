@@ -1,7 +1,7 @@
 import type { UnitType } from "@/types/domain";
 
 export const CRATE_WEIGHT_KG = 10;
-export const MIN_KG_PURCHASE = 0.5;
+export const MIN_KG_PURCHASE = 1;
 
 export function roundKg(value: number): number {
   if (!Number.isFinite(value)) {
@@ -216,6 +216,55 @@ export function isLowStock(
       ? roundKg(minStockThresholdKg)
       : 0;
   return safeAvailable <= safeThreshold;
+}
+
+export interface CatalogCardAvailability {
+  canBuyRetail: boolean;
+  canBuyCrate: boolean;
+  retailUnavailableLabel: string | null;
+  crateUnavailableLabel: string | null;
+}
+
+export function getCatalogCardAvailability(
+  product: { stockInKg: number; isAvailable: boolean } | null,
+  crateWeightKg: number = CRATE_WEIGHT_KG,
+): CatalogCardAvailability {
+  if (!product) {
+    return {
+      canBuyRetail: true,
+      canBuyCrate: true,
+      retailUnavailableLabel: null,
+      crateUnavailableLabel: null,
+    };
+  }
+
+  if (!product.isAvailable) {
+    return {
+      canBuyRetail: false,
+      canBuyCrate: false,
+      retailUnavailableLabel: "Sementara Tutup",
+      crateUnavailableLabel: "Sementara Tutup",
+    };
+  }
+
+  const safeStockKg = getAvailableStockKg(product.stockInKg);
+  const safeCrateWeightKg =
+    Number.isFinite(crateWeightKg) && crateWeightKg > 0
+      ? crateWeightKg
+      : CRATE_WEIGHT_KG;
+  const canBuyRetail = safeStockKg >= MIN_KG_PURCHASE;
+  const canBuyCrate = safeStockKg >= safeCrateWeightKg;
+
+  return {
+    canBuyRetail,
+    canBuyCrate,
+    retailUnavailableLabel: canBuyRetail ? null : "Stok Habis",
+    crateUnavailableLabel: canBuyCrate
+      ? null
+      : canBuyRetail
+        ? "Tersedia dalam satuan eceran"
+        : "Stok Habis",
+  };
 }
 
 export interface RestockComputation {

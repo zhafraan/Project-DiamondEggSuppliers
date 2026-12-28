@@ -9,6 +9,7 @@ import {
   convertToKg,
   formatStockDisplay,
   getAvailableStockKg,
+  getCatalogCardAvailability,
   isLowStock,
   parseDecimalInput,
   parseWholeNumberInput,
@@ -19,7 +20,7 @@ import {
 describe("stock domain logic", () => {
   it("converts kg and crate units with 1 peti = 10 kg rule", () => {
     expect(CRATE_WEIGHT_KG).toBe(10);
-    expect(convertToKg("kg", 0.5)).toBe(0.5);
+    expect(convertToKg("kg", 1)).toBe(1);
     expect(convertToKg("kg", 1.75)).toBe(1.75);
     expect(convertToKg("crate", 2)).toBe(20);
     expect(convertToKg("crate", 5)).toBe(50);
@@ -31,8 +32,9 @@ describe("stock domain logic", () => {
     expect(roundKg(-0)).toBe(0);
   });
 
-  it("rejects invalid kg (< 0.5 kg) and fractional crate quantities for purchases", () => {
-    expect(() => convertToKg("kg", 0.4)).toThrow(/0\.5 kg/);
+  it("rejects invalid kg (< 1 kg) and fractional crate quantities for purchases", () => {
+    expect(() => convertToKg("kg", 0.5)).toThrow(/1 kg/);
+    expect(() => convertToKg("kg", 0.9)).toThrow(/1 kg/);
     expect(() => convertToKg("kg", 0)).toThrow();
     expect(() => convertToKg("crate", 1.5)).toThrow(/bilangan bulat/);
     expect(() => convertToKg("crate", 0)).toThrow();
@@ -156,5 +158,68 @@ describe("stock domain logic", () => {
     expect(parseWholeNumberInput("1.5")).toBeNull();
     expect(parseWholeNumberInput("1,5")).toBeNull();
     expect(parseWholeNumberInput("-100")).toBeNull();
+  });
+
+  it("derives catalog card availability accurately across unloaded, closed, out-of-stock, retail-only, and full-stock states", () => {
+    expect(getCatalogCardAvailability(null)).toEqual({
+      canBuyRetail: true,
+      canBuyCrate: true,
+      retailUnavailableLabel: null,
+      crateUnavailableLabel: null,
+    });
+
+    expect(
+      getCatalogCardAvailability({ stockInKg: 50, isAvailable: false }),
+    ).toEqual({
+      canBuyRetail: false,
+      canBuyCrate: false,
+      retailUnavailableLabel: "Sementara Tutup",
+      crateUnavailableLabel: "Sementara Tutup",
+    });
+
+    expect(
+      getCatalogCardAvailability({ stockInKg: 0, isAvailable: true }),
+    ).toEqual({
+      canBuyRetail: false,
+      canBuyCrate: false,
+      retailUnavailableLabel: "Stok Habis",
+      crateUnavailableLabel: "Stok Habis",
+    });
+
+    expect(
+      getCatalogCardAvailability({ stockInKg: 0.5, isAvailable: true }),
+    ).toEqual({
+      canBuyRetail: false,
+      canBuyCrate: false,
+      retailUnavailableLabel: "Stok Habis",
+      crateUnavailableLabel: "Stok Habis",
+    });
+
+    expect(
+      getCatalogCardAvailability({ stockInKg: 5, isAvailable: true }),
+    ).toEqual({
+      canBuyRetail: true,
+      canBuyCrate: false,
+      retailUnavailableLabel: null,
+      crateUnavailableLabel: "Tersedia dalam satuan eceran",
+    });
+
+    expect(
+      getCatalogCardAvailability({ stockInKg: 10, isAvailable: true }),
+    ).toEqual({
+      canBuyRetail: true,
+      canBuyCrate: true,
+      retailUnavailableLabel: null,
+      crateUnavailableLabel: null,
+    });
+
+    expect(
+      getCatalogCardAvailability({ stockInKg: 12, isAvailable: true }, 15),
+    ).toEqual({
+      canBuyRetail: true,
+      canBuyCrate: false,
+      retailUnavailableLabel: null,
+      crateUnavailableLabel: "Tersedia dalam satuan eceran",
+    });
   });
 });

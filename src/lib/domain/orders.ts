@@ -14,7 +14,7 @@ import { formatRupiah } from "./pricing";
 import { isAdminOrOwnerRole } from "./roles";
 import { CRATE_WEIGHT_KG, formatKgNumber, roundKg } from "./stock";
 
-export const POS_KG_PRESETS = [0.5, 1, 2, 5] as const;
+export const POS_KG_PRESETS = [1, 2, 3, 5] as const;
 export const POS_CRATE_PRESETS = [1, 2, 5] as const;
 export const POS_CASH_PRESETS = [50000, 100000, 200000] as const;
 
@@ -160,7 +160,7 @@ export function getOrderStatusLabel(status: OrderStatus): string {
     case "completed":
       return "Selesai";
     case "cancelled":
-      return "Dibatalkan / Void";
+      return "Dibatalkan";
   }
 }
 
@@ -171,7 +171,7 @@ export function getPaymentStatusLabel(status: PaymentStatus): string {
     case "paid":
       return "Lunas";
     case "voided":
-      return "Void";
+      return "Dibatalkan";
   }
 }
 
@@ -200,7 +200,7 @@ export function getDeliveryMethodLabel(method: DeliveryMethod): string {
 }
 
 export function getOrderChannelLabel(channel: OrderChannel): string {
-  return channel === "kios_pos" ? "Kasir Kios" : "Order Online";
+  return channel === "kios_pos" ? "Kasir Kios" : "Pesanan Online";
 }
 
 export function getAllowedNextStatuses(
@@ -319,8 +319,8 @@ export function buildQuickOrderWhatsappMessage(
     `- Estimasi Harga Produk: ${formatRupiah(input.estimatedSubtotal)}`,
     `- Pengambilan: ${fulfillmentLabel}`,
     input.deliveryMethod === "delivery"
-      ? "- Alamat Antar: (mohon isi alamat lengkap & patokan)"
-      : "- Rencana Ambil: (mohon isi perkiraan jam ambil)",
+      ? "- Alamat Antar: (mohon isi alamat lengkap dan patokan)"
+      : "- Rencana Ambil: (mohon isi perkiraan waktu pengambilan)",
     "Terima kasih.",
   ].join("\n");
 }
@@ -334,7 +334,7 @@ export function buildTransferProofWhatsappMessage(
 ): string {
   return [
     `Halo ${storeName || "Diamond Egg Suppliers"}, saya ingin mengirim bukti pembayaran:`,
-    `- No. Pesanan: ${order.orderNumber}`,
+    `- Nomor Pesanan: ${order.orderNumber}`,
     `- Nama: ${order.customerName}`,
     `- Total Berat: ${formatKgNumber(order.totalWeightKg)} kg`,
     `- Metode: ${getPaymentMethodLabel(order.paymentMethod)}`,
@@ -367,7 +367,7 @@ export function buildReceiptWhatsappMessage(
 
   const lines = [
     `Nota Digital ${storeName || "Diamond Egg Suppliers"}`,
-    `No. Nota: ${receipt.receiptNumber}`,
+    `Nomor Nota: ${receipt.receiptNumber}`,
     `Pelanggan: ${receipt.customerName || "Pelanggan Kios"}`,
     ...itemLines,
   ];
@@ -379,7 +379,7 @@ export function buildReceiptWhatsappMessage(
   lines.push(
     `Total: ${formatRupiah(receipt.totalAmount)}`,
     `Pembayaran: ${getPaymentMethodLabel(receipt.paymentMethod)} (${getPaymentStatusLabel(receipt.paymentStatus)})`,
-    `Lihat & Unduh Nota PDF: ${receiptUrl}`,
+    `Lihat dan Unduh Nota Digital: ${receiptUrl}`,
   );
 
   return lines.join("\n");

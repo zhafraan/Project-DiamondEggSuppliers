@@ -301,11 +301,11 @@ export function buildSalesReportCsv(
 }
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
-  VOID_ORDER: "Void / Pembatalan Pesanan",
-  UPDATE_PRODUCT_PRICING: "Ubah Harga & Batas Stok",
-  STOCK_ADJUSTMENT: "Opname / Penyesuaian Stok",
+  VOID_ORDER: "Pembatalan Pesanan",
+  UPDATE_PRODUCT_PRICING: "Ubah Harga dan Batas Stok",
+  STOCK_ADJUSTMENT: "Penyesuaian Stok (Opname)",
   ADJUST_DELIVERY_FEE: "Penyesuaian Ongkos Kirim",
-  UPDATE_USER_ROLE_OR_STATUS: "Ubah Role / Status User",
+  UPDATE_USER_ROLE_OR_STATUS: "Ubah Peran / Status Pengguna",
   UPDATE_STORE_SETTINGS: "Ubah Pengaturan Toko",
 };
 

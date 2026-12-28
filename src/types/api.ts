@@ -33,7 +33,7 @@ export const completeCustomerProfileSchema = z.object({
 });
 
 export const staffLoginSchema = z.object({
-  email: z.string().trim().email("Format email staff tidak valid."),
+  email: z.string().trim().email("Format email tidak valid."),
   password: z.string().min(6, "Kata sandi minimal 6 karakter."),
 });
 
@@ -232,7 +232,7 @@ export const voidOrderSchema = z.object({
   reason: z
     .string()
     .trim()
-    .min(5, "Alasan Void/pembatalan wajib diisi (minimal 5 karakter).")
+    .min(5, "Alasan pembatalan wajib diisi (minimal 5 karakter).")
     .max(250, "Alasan maksimal 250 karakter."),
 });
 
@@ -266,7 +266,7 @@ const qrisImageUrlSchema = z
   .max(500, "Tautan gambar QRIS maksimal 500 karakter.")
   .refine((val) => isSafeQrisImageUrl(val), {
     message:
-      "Tautan gambar QRIS harus diawali https:// atau path lokal seperti /images/qris-toko.png.",
+      "Tautan gambar QRIS harus diawali https:// atau jalur lokal seperti /images/qris-toko.png.",
   });
 
 const operationalSettingsFields = {
@@ -276,8 +276,8 @@ const operationalSettingsFields = {
     .min(0, "Ongkos kirim standar tidak boleh negatif."),
   freeDeliveryMinKg: z
     .number()
-    .finite("Batas gratis ongkir tidak valid.")
-    .min(0, "Batas gratis ongkir tidak boleh negatif."),
+    .finite("Batas gratis ongkos kirim tidak valid.")
+    .min(0, "Batas gratis ongkos kirim tidak boleh negatif."),
   bankName: z
     .string()
     .trim()
