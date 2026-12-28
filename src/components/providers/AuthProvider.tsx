@@ -11,6 +11,15 @@ import {
 } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import {
+  getActiveDemoRole,
+  getDemoProfileForRole,
+  resetDemoDatabase,
+  setActiveDemoRole,
+  subscribeDemoDb,
+  subscribeDemoRole,
+  type DemoRole,
+} from "@/lib/demo/ui-testing-store";
+import {
   getFirebaseAuth,
   isFirebaseClientConfigured,
 } from "@/lib/firebase/client";
@@ -26,6 +35,11 @@ export interface AuthContextValue {
   loading: boolean;
   error: string | null;
   isConfigured: boolean;
+  isDemoMode: boolean;
+  enterDemoMode: (role: DemoRole) => UserProfile;
+  switchDemoRole: (role: DemoRole) => UserProfile;
+  exitDemoMode: () => void;
+  resetDemoData: () => void;
   signOut: () => Promise<void>;
 }
 
@@ -34,9 +48,32 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const isConfigured = isFirebaseClientConfigured();
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState<boolean>(isConfigured);
+  const [firebaseProfile, setFirebaseProfile] = useState<UserProfile | null>(
+    null,
+  );
+  const [firebaseLoading, setFirebaseLoading] = useState<boolean>(isConfigured);
   const [error, setError] = useState<string | null>(null);
+
+  const [demoRole, setDemoRole] = useState<DemoRole | null>(null);
+  const [demoProfile, setDemoProfile] = useState<UserProfile | null>(null);
+  const [demoHydrated, setDemoHydrated] = useState(false);
+
+  useEffect(() => {
+    const syncDemo = () => {
+      const active = getActiveDemoRole();
+      setDemoRole(active);
+      setDemoProfile(active ? getDemoProfileForRole(active) : null);
+      setDemoHydrated(true);
+    };
+
+    syncDemo();
+    const unsubRole = subscribeDemoRole(syncDemo);
+    const unsubDb = subscribeDemoDb(syncDemo);
+    return () => {
+      unsubRole();
+      unsubDb();
+    };
+  }, []);
 
   useEffect(() => {
     if (!isConfigured) {
@@ -51,10 +88,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const message =
         initError instanceof Error
           ? initError.message
-          : "Gagal menginisialisasi Firebase Auth.";
+          : "Gagal memuat layanan autentikasi.";
       queueMicrotask(() => {
         setError(message);
-        setLoading(false);
+        setFirebaseLoading(false);
       });
       return;
     }
@@ -71,29 +108,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setError(null);
 
         if (!user) {
-          setProfile(null);
-          setLoading(false);
+          setFirebaseProfile(null);
+          setFirebaseLoading(false);
           return;
         }
 
-        setLoading(true);
+        setFirebaseLoading(true);
         unsubscribeProfile = subscribeUserProfile(
           user.uid,
           (nextProfile) => {
-            setProfile(nextProfile);
+            setFirebaseProfile(nextProfile);
             setError(null);
-            setLoading(false);
+            setFirebaseLoading(false);
           },
           (profileError) => {
-            setProfile(null);
+            setFirebaseProfile(null);
             setError(profileError.message);
-            setLoading(false);
+            setFirebaseLoading(false);
           },
         );
       },
       (authError) => {
         setError(authError.message);
-        setLoading(false);
+        setFirebaseLoading(false);
       },
     );
 
@@ -105,23 +142,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [isConfigured]);
 
+  const enterDemoMode = useCallback((role: DemoRole): UserProfile => {
+    const profile = setActiveDemoRole(role);
+    setDemoRole(role);
+    setDemoProfile(profile);
+    setError(null);
+    return profile!;
+  }, []);
+
+  const switchDemoRole = useCallback(
+    (role: DemoRole): UserProfile => enterDemoMode(role),
+    [enterDemoMode],
+  );
+
+  const exitDemoMode = useCallback(() => {
+    setActiveDemoRole(null);
+    setDemoRole(null);
+    setDemoProfile(null);
+  }, []);
+
+  const resetDemoData = useCallback(() => {
+    resetDemoDatabase();
+    const active = getActiveDemoRole();
+    if (active) {
+      setDemoProfile(getDemoProfileForRole(active));
+    }
+  }, []);
+
   const handleSignOut = useCallback(async () => {
+    if (getActiveDemoRole() !== null) {
+      setActiveDemoRole(null);
+      setDemoRole(null);
+      setDemoProfile(null);
+      return;
+    }
     if (!isConfigured) {
       return;
     }
     await signOutCurrentUser();
   }, [isConfigured]);
 
+  const isDemoMode = demoRole !== null && demoProfile !== null;
+  const effectiveProfile = isDemoMode ? demoProfile : firebaseProfile;
+  const effectiveLoading = isDemoMode
+    ? false
+    : !demoHydrated || firebaseLoading;
+
   const value = useMemo<AuthContextValue>(
     () => ({
-      firebaseUser,
-      profile,
-      loading,
-      error,
+      firebaseUser: isDemoMode ? null : firebaseUser,
+      profile: effectiveProfile,
+      loading: effectiveLoading,
+      error: isDemoMode ? null : error,
       isConfigured,
+      isDemoMode,
+      enterDemoMode,
+      switchDemoRole,
+      exitDemoMode,
+      resetDemoData,
       signOut: handleSignOut,
     }),
-    [firebaseUser, profile, loading, error, isConfigured, handleSignOut],
+    [
+      isDemoMode,
+      firebaseUser,
+      effectiveProfile,
+      effectiveLoading,
+      error,
+      isConfigured,
+      enterDemoMode,
+      switchDemoRole,
+      exitDemoMode,
+      resetDemoData,
+      handleSignOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

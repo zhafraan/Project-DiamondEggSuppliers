@@ -5,6 +5,11 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import {
+  demoSubscribeAllUsers,
+  demoUpdateUserRoleAndStatus,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { canManageTargetUser } from "@/lib/domain/roles";
 import type { UserProfile, UserRole } from "@/types/domain";
 import { getFirebaseDb, toIsoDateString } from "./client";
@@ -47,6 +52,9 @@ export function subscribeAllUsers(
   onData: (users: UserProfile[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeAllUsers(onData);
+  }
   const db = getFirebaseDb();
   return onSnapshot(
     collection(db, "users"),
@@ -66,7 +74,7 @@ export function subscribeAllUsers(
       onError(
         new Error(
           error.message ||
-            "Gagal memuat daftar pengguna dari Firestore.",
+            "Gagal memuat daftar pengguna.",
         ),
       );
     },
@@ -88,6 +96,16 @@ export async function updateUserRoleAndStatus({
   nextIsActive,
   reason,
 }: UpdateUserRoleStatusInput): Promise<void> {
+  if (isDemoSessionActive()) {
+    demoUpdateUserRoleAndStatus({
+      actor,
+      target,
+      nextRole,
+      nextIsActive,
+      reason,
+    });
+    return;
+  }
   const permission = canManageTargetUser(
     actor.role,
     actor.id,
@@ -99,7 +117,7 @@ export async function updateUserRoleAndStatus({
   }
 
   if (target.role === nextRole && target.isActive === nextIsActive) {
-    throw new Error("Tidak ada perubahan role maupun status akun.");
+    throw new Error("Tidak ada perubahan peran maupun status akun.");
   }
 
   const db = getFirebaseDb();

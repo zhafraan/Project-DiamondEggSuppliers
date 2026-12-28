@@ -10,7 +10,6 @@ import {
   LayoutDashboard,
   LogIn,
   ReceiptText,
-  ShieldCheck,
   ShoppingBag,
   UserCheck,
 } from "lucide-react";
@@ -67,7 +66,7 @@ export function BottomNav({ variant }: BottomNavProps) {
     items = [
       {
         href: "/",
-        label: "Etalase",
+        label: "Beranda",
         icon: Home,
         matchExact: true,
       },
@@ -92,7 +91,7 @@ export function BottomNav({ variant }: BottomNavProps) {
     items = [
       {
         href: "/",
-        label: "Etalase",
+        label: "Beranda",
         icon: Home,
         matchExact: true,
       },
@@ -116,7 +115,7 @@ export function BottomNav({ variant }: BottomNavProps) {
     items = [
       {
         href: "/",
-        label: "Etalase",
+        label: "Beranda",
         icon: Home,
         matchExact: true,
       },
@@ -127,20 +126,15 @@ export function BottomNav({ variant }: BottomNavProps) {
       },
       {
         href: "/login",
-        label: "Pembeli",
+        label: "Masuk",
         icon: LogIn,
-      },
-      {
-        href: "/staff/login",
-        label: "Staff",
-        icon: ShieldCheck,
       },
     ];
   }
 
   return (
     <nav
-      aria-label="Navigasi cepat satu tangan"
+      aria-label="Navigasi bawah"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul

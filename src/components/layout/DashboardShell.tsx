@@ -11,6 +11,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  RotateCcw,
   Settings,
   ShoppingBag,
   Users,
@@ -19,6 +20,7 @@ import { RoleGuard } from "@/components/auth/RoleGuard";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { useAuth } from "@/components/providers/AuthProvider";
+import type { DemoRole } from "@/lib/demo/ui-testing-store";
 import {
   canManageStoreSettings,
   canManageUsers,
@@ -37,7 +39,13 @@ export function DashboardShell({
 }: DashboardShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { profile, signOut } = useAuth();
+  const {
+    profile,
+    isDemoMode,
+    switchDemoRole,
+    resetDemoData,
+    signOut,
+  } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
 
   const showSettings = canManageStoreSettings(profile?.role);
@@ -52,21 +60,21 @@ export function DashboardShell({
     },
     {
       href: "/dashboard/kasir",
-      label: "Kasir Kios",
+      label: "Kasir",
       icon: ShoppingBag,
       exact: false,
       visible: true,
     },
     {
       href: "/dashboard/pesanan",
-      label: "Pesanan & Kurir",
+      label: "Pesanan",
       icon: ClipboardList,
       exact: false,
       visible: true,
     },
     {
       href: "/dashboard/stok",
-      label: "Stok Real-Time",
+      label: "Stok",
       icon: Boxes,
       exact: false,
       visible: true,
@@ -80,7 +88,7 @@ export function DashboardShell({
     },
     {
       href: "/dashboard/users",
-      label: "Daftar User",
+      label: "Pengguna",
       icon: Users,
       exact: false,
       visible: canManageUsers(profile?.role),
@@ -98,9 +106,22 @@ export function DashboardShell({
     setSigningOut(true);
     try {
       await signOut();
-      router.push("/staff/login");
+      router.push("/login");
     } finally {
       setSigningOut(false);
+    }
+  }
+
+  function handleDemoSwitch(nextRole: DemoRole) {
+    switchDemoRole(nextRole);
+    if (nextRole === "customer") {
+      router.push("/pesan");
+    } else if (
+      nextRole === "karyawan" &&
+      (pathname.startsWith("/dashboard/users") ||
+        pathname.startsWith("/dashboard/pengaturan"))
+    ) {
+      router.push("/dashboard");
     }
   }
 
@@ -108,6 +129,56 @@ export function DashboardShell({
     <div className="min-h-screen bg-canvas text-ink">
       <RoleGuard allowedRoles={allowedRoles}>
         <div className="flex min-h-screen flex-col">
+          {isDemoMode && (
+            <div
+              role="region"
+              aria-label="Pengalih peran cepat"
+              className="border-b border-border bg-surface-subtle/70 text-ink"
+            >
+              <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+                <span className="text-xs font-semibold text-primary">
+                  Akses Cepat Peran
+                </span>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { role: "owner", label: "Owner" },
+                      { role: "karyawan", label: "Karyawan" },
+                      { role: "customer", label: "Pembeli" },
+                    ] as const
+                  ).map((item) => {
+                    const active = profile?.role === item.role;
+                    return (
+                      <button
+                        key={item.role}
+                        type="button"
+                        onClick={() => handleDemoSwitch(item.role)}
+                        aria-pressed={active}
+                        className={`min-h-[36px] rounded-[8px] px-2.5 text-xs font-semibold transition-colors ${
+                          active
+                            ? "bg-primary text-white"
+                            : "border border-border bg-surface text-ink hover:bg-canvas"
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={resetDemoData}
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-[8px] border border-border bg-surface px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-canvas"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Atur Ulang Data</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <header className="border-b border-border bg-surface">
             <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
               <Link
@@ -126,7 +197,7 @@ export function DashboardShell({
                     Diamond Egg Suppliers
                   </p>
                   <p className="truncate text-xs text-ink-muted">
-                    Portal Operasional Staff
+                    Dashboard Pengelolaan
                   </p>
                 </div>
               </Link>

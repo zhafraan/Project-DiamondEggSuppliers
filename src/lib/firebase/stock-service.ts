@@ -9,6 +9,15 @@ import {
   runTransaction,
   type Unsubscribe,
 } from "firebase/firestore";
+import {
+  demoAdjustStockManually,
+  demoRecordDamagedStock,
+  demoRecordStockIn,
+  demoSubscribeMainProduct,
+  demoSubscribeStockLogs,
+  demoUpdateProductPricingAndSettings,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { getPeriodKeys } from "@/lib/domain/date";
 import {
   canAdjustStockManually,
@@ -112,7 +121,7 @@ function parseStockLog(id: string, data: Record<string, unknown>): StockLog {
         : undefined,
     note: typeof data.note === "string" ? data.note : "",
     actorId: typeof data.actorId === "string" ? data.actorId : "",
-    actorName: typeof data.actorName === "string" ? data.actorName : "Staff",
+    actorName: typeof data.actorName === "string" ? data.actorName : "Petugas",
     createdAt: toIsoDateString(data.createdAt),
   };
 }
@@ -121,6 +130,9 @@ export function subscribeMainProduct(
   onData: (product: Product | null) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeMainProduct(onData);
+  }
   const db = getFirebaseDb();
   return onSnapshot(
     doc(db, "products", MAIN_PRODUCT_ID),
@@ -140,7 +152,7 @@ export function subscribeMainProduct(
       reportFirestoreSyncError(error);
       onError(
         new Error(
-          error.message || "Gagal membaca data stok produk secara real-time.",
+          error.message || "Gagal memuat data stok produk terkini.",
         ),
       );
     },
@@ -152,6 +164,9 @@ export function subscribeStockLogs(
   onData: (logs: StockLog[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeStockLogs(maxItems, onData);
+  }
   const db = getFirebaseDb();
   const logsQuery = query(
     collection(db, "stock_logs"),
@@ -174,7 +189,7 @@ export function subscribeStockLogs(
       reportFirestoreSyncError(error);
       onError(
         new Error(
-          error.message || "Gagal memuat riwayat mutasi stok dari Firestore.",
+          error.message || "Gagal memuat riwayat mutasi stok.",
         ),
       );
     },
@@ -196,8 +211,11 @@ export async function recordStockIn({
   costPerKg,
   note,
 }: RecordStockInInput): Promise<{ stockAfterKg: number; addedKg: number }> {
+  if (isDemoSessionActive()) {
+    return demoRecordStockIn({ actor, unitType, quantity, costPerKg, note });
+  }
   if (!isStaffRole(actor.role)) {
-    throw new Error("Hanya staff aktif yang dapat mencatat stok masuk.");
+    throw new Error("Hanya staf aktif yang dapat mencatat stok masuk.");
   }
 
   const parsed = restockInputSchema.safeParse({
@@ -207,7 +225,7 @@ export async function recordStockIn({
     note,
   });
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Input restock tidak valid.");
+    throw new Error(parsed.error.issues[0]?.message ?? "Data stok masuk tidak valid.");
   }
 
   const db = getFirebaseDb();
@@ -219,7 +237,7 @@ export async function recordStockIn({
     const snap = await tx.get(productRef);
     if (!snap.exists()) {
       throw new Error(
-        "Dokumen produk utama (products/telur-ayam-negeri) belum dibuat di Firestore.",
+        "Data produk utama belum tersedia.",
       );
     }
 
@@ -277,8 +295,11 @@ export async function recordDamagedStock({
   stockAfterKg: number;
   lossAmount: number;
 }> {
+  if (isDemoSessionActive()) {
+    return demoRecordDamagedStock({ actor, damagedKg, note });
+  }
   if (!isStaffRole(actor.role)) {
-    throw new Error("Hanya staff aktif yang dapat mencatat telur pecah/susut.");
+    throw new Error("Hanya staf aktif yang dapat mencatat telur pecah atau susut.");
   }
 
   const parsed = damagedStockInputSchema.safeParse({ damagedKg, note });
@@ -301,7 +322,7 @@ export async function recordDamagedStock({
     const snap = await tx.get(productRef);
     if (!snap.exists()) {
       throw new Error(
-        "Dokumen produk utama (products/telur-ayam-negeri) belum dibuat di Firestore.",
+        "Data produk utama belum tersedia.",
       );
     }
 
@@ -414,6 +435,17 @@ export async function updateProductPricingAndSettings({
   isAvailable,
   reason,
 }: UpdateProductPricingInput): Promise<void> {
+  if (isDemoSessionActive()) {
+    demoUpdateProductPricingAndSettings({
+      actor,
+      pricePerKg,
+      pricePerCrate,
+      minStockThresholdKg,
+      isAvailable,
+      reason,
+    });
+    return;
+  }
   if (!canEditProductPrices(actor.role)) {
     throw new Error("Hanya Owner dan Admin yang boleh mengubah harga jual.");
   }
@@ -440,7 +472,7 @@ export async function updateProductPricingAndSettings({
     const snap = await tx.get(productRef);
     if (!snap.exists()) {
       throw new Error(
-        "Dokumen produk utama (products/telur-ayam-negeri) belum dibuat di Firestore.",
+        "Data produk utama belum tersedia.",
       );
     }
 
@@ -496,6 +528,9 @@ export async function adjustStockManually({
   targetStockKg,
   reason,
 }: AdjustStockInput): Promise<{ stockAfterKg: number; changeKg: number }> {
+  if (isDemoSessionActive()) {
+    return demoAdjustStockManually({ actor, targetStockKg, reason });
+  }
   if (!canAdjustStockManually(actor.role)) {
     throw new Error(
       "Hanya Owner dan Admin yang boleh melakukan penyesuaian stok manual (opname).",
@@ -522,7 +557,7 @@ export async function adjustStockManually({
     const snap = await tx.get(productRef);
     if (!snap.exists()) {
       throw new Error(
-        "Dokumen produk utama (products/telur-ayam-negeri) belum dibuat di Firestore.",
+        "Data produk utama belum tersedia.",
       );
     }
 

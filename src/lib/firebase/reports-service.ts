@@ -11,6 +11,13 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
+import {
+  demoFetchDailySalesReport,
+  demoFetchMonthlySalesReport,
+  demoFetchSalesSummariesByDateRange,
+  demoSubscribeAuditLogs,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { getMonthDateBounds, isValidMonthKey } from "@/lib/domain/date";
 import {
   aggregateSalesSummaries,
@@ -125,6 +132,9 @@ export interface SalesReportResult {
 export async function fetchDailySalesReport(
   dateKey: string,
 ): Promise<SalesReportResult> {
+  if (isDemoSessionActive()) {
+    return demoFetchDailySalesReport(dateKey);
+  }
   const validation = validateCustomDateRange(dateKey, dateKey);
   if (!validation.ok) {
     throw new Error(validation.reason ?? "Tanggal laporan tidak valid.");
@@ -152,7 +162,7 @@ export async function fetchDailySalesReport(
     reportFirestoreSyncError(error);
     throw error instanceof Error
       ? error
-      : new Error("Gagal memuat laporan harian dari Firestore.");
+      : new Error("Gagal memuat laporan harian.");
   }
 }
 
@@ -160,6 +170,9 @@ export async function fetchSalesSummariesByDateRange(
   startDate: string,
   endDate: string,
 ): Promise<SalesReportResult> {
+  if (isDemoSessionActive()) {
+    return demoFetchSalesSummariesByDateRange(startDate, endDate);
+  }
   const validation = validateCustomDateRange(startDate, endDate);
   if (!validation.ok) {
     throw new Error(validation.reason ?? "Rentang tanggal tidak valid.");
@@ -208,13 +221,16 @@ export async function fetchSalesSummariesByDateRange(
     reportFirestoreSyncError(error);
     throw error instanceof Error
       ? error
-      : new Error("Gagal memuat laporan rentang tanggal dari Firestore.");
+      : new Error("Gagal memuat laporan rentang tanggal.");
   }
 }
 
 export async function fetchMonthlySalesReport(
   monthKey: string,
 ): Promise<SalesReportResult> {
+  if (isDemoSessionActive()) {
+    return demoFetchMonthlySalesReport(monthKey);
+  }
   if (!isValidMonthKey(monthKey)) {
     throw new Error("Format bulan harus YYYY-MM dengan bulan 01 sampai 12.");
   }
@@ -264,7 +280,7 @@ export async function fetchMonthlySalesReport(
     reportFirestoreSyncError(error);
     throw error instanceof Error
       ? error
-      : new Error("Gagal memuat laporan bulanan dari Firestore.");
+      : new Error("Gagal memuat laporan bulanan.");
   }
 }
 
@@ -273,6 +289,9 @@ export function subscribeAuditLogs(
   onData: (logs: AuditLog[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeAuditLogs(maxItems, onData);
+  }
   const db = getFirebaseDb();
   const logsQuery = query(
     collection(db, "audit_logs"),
@@ -295,7 +314,7 @@ export function subscribeAuditLogs(
       reportFirestoreSyncError(error);
       onError(
         new Error(
-          error.message || "Gagal memuat log sensitif (audit_logs) dari Firestore.",
+          error.message || "Gagal memuat riwayat aktivitas.",
         ),
       );
     },

@@ -13,10 +13,20 @@ interface RoleGuardProps {
 }
 
 export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
-  const { firebaseUser, profile, loading, error, isConfigured, signOut } =
-    useAuth();
+  const {
+    firebaseUser,
+    profile,
+    loading,
+    error,
+    isConfigured,
+    isDemoMode,
+    switchDemoRole,
+    signOut,
+  } = useAuth();
 
-  if (!isConfigured) {
+  const isAuthenticated = Boolean(profile && (firebaseUser || isDemoMode));
+
+  if (!isConfigured && !isDemoMode) {
     return (
       <div className="mx-auto max-w-lg px-4 py-12">
         <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8">
@@ -24,20 +34,22 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
             <AlertTriangle className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-            Firebase Client Belum Dikonfigurasi
+            Masuk ke Dashboard
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Lengkapi variabel{" "}
-            <code className="rounded-[6px] bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-primary">
-              NEXT_PUBLIC_FIREBASE_*
-            </code>{" "}
-            di file .env sesuai panduan SETUP_FIREBASE.md untuk mengaktifkan
-            login dan akses dashboard.
+            Silakan masuk terlebih dahulu untuk mengakses halaman pengelolaan
+            toko.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
+              href="/login"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+            >
+              Masuk
+            </Link>
+            <Link
               href="/"
-              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
             >
               Kembali ke Beranda
             </Link>
@@ -56,10 +68,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
       >
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
         <p className="mt-4 text-sm font-medium text-ink">
-          Memverifikasi sesi dan hak akses akun Anda...
-        </p>
-        <p className="mt-1 text-xs text-ink-muted">
-          Membaca profil pengguna dari Firebase Firestore.
+          Memeriksa akses akun...
         </p>
       </div>
     );
@@ -73,22 +82,22 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
             <ShieldAlert className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-            Gagal Memverifikasi Profil Akun
+            Gagal Memuat Profil
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">{error}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href="/staff/login"
+              href="/login"
               className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
             >
-              Ke Halaman Login Staff
+              Ke Halaman Masuk
             </Link>
             <button
               type="button"
               onClick={() => void signOut()}
               className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
             >
-              Keluar Sesi
+              Keluar
             </button>
           </div>
         </div>
@@ -96,7 +105,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
     );
   }
 
-  if (!firebaseUser || !profile) {
+  if (!isAuthenticated || !profile) {
     return (
       <div className="mx-auto max-w-lg px-4 py-12">
         <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8">
@@ -104,24 +113,24 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
             <LogIn className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-            Masuk Sebagai Staff Diperlukan
+            Masuk Diperlukan
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Halaman operasional toko hanya dapat diakses oleh akun Owner, Admin,
-            atau Karyawan yang aktif.
+            Masuk menggunakan akun Owner atau Karyawan untuk membuka dashboard
+            pengelolaan toko.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
-              href="/staff/login"
+              href="/login"
               className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
             >
-              Masuk Portal Staff
+              Masuk
             </Link>
             <Link
               href="/"
               className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
             >
-              Ke Etalase Publik
+              Kembali ke Beranda
             </Link>
           </div>
         </div>
@@ -137,12 +146,12 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-            Akun Sedang Nonaktif
+            Akun Nonaktif
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             Akun <span className="font-semibold text-ink">{profile.email}</span>{" "}
-            dinonaktifkan oleh pengelola toko. Hubungi Owner atau Admin untuk
-            mengaktifkan kembali akses Anda.
+            saat ini tidak aktif. Hubungi Owner atau Admin untuk bantuan
+            aktivasi.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button
@@ -150,7 +159,7 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
               onClick={() => void signOut()}
               className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
             >
-              Keluar dari Akun
+              Keluar
             </button>
           </div>
         </div>
@@ -166,31 +175,40 @@ export function RoleGuard({ allowedRoles, children }: RoleGuardProps) {
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-            Akses Terbatas untuk Role {getRoleLabel(profile.role)}
+            Akses Terbatas
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Halaman ini hanya tersedia untuk role{" "}
-            {allowedRoles.map(getRoleLabel).join(" atau ")}. Akun Anda saat ini
-            masuk sebagai{" "}
+            Halaman ini khusus untuk peran{" "}
+            {allowedRoles.map(getRoleLabel).join(" atau ")}. Saat ini Anda masuk
+            sebagai{" "}
             <span className="font-semibold text-ink">
               {getRoleLabel(profile.role)}
             </span>
             .
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
+            {isDemoMode && allowedRoles.includes("owner") && (
+              <button
+                type="button"
+                onClick={() => switchDemoRole("owner")}
+                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+              >
+                Beralih ke Owner
+              </button>
+            )}
             {profile.role === "customer" ? (
               <Link
                 href="/"
-                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+                className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
               >
-                Kembali ke Etalase
+                Kembali ke Beranda
               </Link>
             ) : (
               <Link
                 href="/dashboard"
-                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
+                className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
               >
-                Kembali ke Ringkasan Dashboard
+                Kembali ke Ringkasan
               </Link>
             )}
           </div>

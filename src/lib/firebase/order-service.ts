@@ -10,6 +10,17 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
+import {
+  demoAdjustOrderDeliveryFee,
+  demoCreateOnlineOrder,
+  demoCreatePosTransaction,
+  demoSubscribeCustomerOrders,
+  demoSubscribeOrders,
+  demoSubscribeOrdersForWibDate,
+  demoUpdateOrderProgress,
+  demoVoidOrderTransaction,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { getPeriodKeys, getWibDayIsoBounds } from "@/lib/domain/date";
 import {
   buildSalesSummaryDelta,
@@ -20,6 +31,7 @@ import {
   generateReceiptAccessToken,
   generateReceiptNumber,
   getAllowedNextStatuses,
+  getOrderStatusLabel,
 } from "@/lib/domain/orders";
 import { normalizeIndonesianPhone } from "@/lib/domain/phone";
 import { calculateDeliveryFee, calculateItemSubtotal } from "@/lib/domain/pricing";
@@ -235,6 +247,9 @@ export function subscribeOrders(
   onData: (orders: Order[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeOrders(maxItems, onData);
+  }
   const db = getFirebaseDb();
   const ordersQuery = query(
     collection(db, "orders"),
@@ -256,7 +271,7 @@ export function subscribeOrders(
     (error) => {
       reportFirestoreSyncError(error);
       onError(
-        new Error(error.message || "Gagal memuat daftar pesanan real-time."),
+        new Error(error.message || "Gagal memuat daftar pesanan terkini."),
       );
     },
   );
@@ -267,9 +282,12 @@ export function subscribeOrdersForWibDate(
   onData: (orders: Order[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeOrdersForWibDate(dateKey, onData);
+  }
   const bounds = getWibDayIsoBounds(dateKey);
   if (!bounds) {
-    onError(new Error("Tanggal shift tidak valid."));
+    onError(new Error("Tanggal laporan tidak valid."));
     return () => {};
   }
 
@@ -295,7 +313,7 @@ export function subscribeOrdersForWibDate(
     (error) => {
       reportFirestoreSyncError(error);
       onError(
-        new Error(error.message || "Gagal memuat transaksi shift hari ini."),
+        new Error(error.message || "Gagal memuat transaksi hari ini."),
       );
     },
   );
@@ -307,6 +325,9 @@ export function subscribeCustomerOrders(
   onData: (orders: Order[]) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeCustomerOrders(customerId, maxItems, onData);
+  }
   const db = getFirebaseDb();
   const customerOrdersQuery = query(
     collection(db, "orders"),
@@ -356,8 +377,11 @@ export interface CreatePosTransactionResult {
 export async function createPosTransaction(
   input: CreatePosTransactionInput,
 ): Promise<CreatePosTransactionResult> {
+  if (isDemoSessionActive()) {
+    return demoCreatePosTransaction(input);
+  }
   if (!isStaffRole(input.actor.role)) {
-    throw new Error("Hanya staff aktif yang dapat mencatat transaksi kasir kios.");
+    throw new Error("Hanya staf aktif yang dapat mencatat transaksi kasir kios.");
   }
 
   const parsed = posCheckoutSchema.safeParse({
@@ -399,7 +423,7 @@ export async function createPosTransaction(
     const productSnap = await tx.get(productRef);
     if (!productSnap.exists()) {
       throw new Error(
-        "Dokumen produk utama (products/telur-ayam-negeri) belum dibuat di Firestore.",
+        "Data produk utama belum tersedia.",
       );
     }
 
@@ -622,6 +646,9 @@ export interface CreateOnlineOrderResult {
 export async function createOnlineOrder(
   input: CreateOnlineOrderInput,
 ): Promise<CreateOnlineOrderResult> {
+  if (isDemoSessionActive()) {
+    return demoCreateOnlineOrder(input);
+  }
   if (!canPlaceOnlineOrder(input.actor.role)) {
     throw new Error(
       "Akun Karyawan tidak dapat membuat pesanan online pembeli. Gunakan Menu Kasir Kios.",
@@ -868,13 +895,21 @@ export async function updateOrderProgress({
   nextOrderStatus,
   markAsPaid = false,
 }: UpdateOrderProgressInput): Promise<Order> {
+  if (isDemoSessionActive()) {
+    return demoUpdateOrderProgress({
+      actor,
+      orderId,
+      nextOrderStatus,
+      markAsPaid,
+    });
+  }
   if (!isStaffRole(actor.role)) {
-    throw new Error("Hanya staff aktif yang dapat memperbarui status pesanan.");
+    throw new Error("Hanya staf aktif yang dapat memperbarui status pesanan.");
   }
 
   if (nextOrderStatus === "cancelled") {
     throw new Error(
-      "Gunakan aksi Void/Batalkan khusus Owner atau Admin untuk membatalkan pesanan.",
+      "Gunakan menu Batalkan Transaksi khusus Owner atau Admin untuk membatalkan pesanan.",
     );
   }
 
@@ -897,7 +932,7 @@ export async function updateOrderProgress({
       before.orderStatus === "cancelled" ||
       before.paymentStatus === "voided"
     ) {
-      throw new Error("Pesanan yang sudah di-Void tidak dapat diubah lagi.");
+      throw new Error("Pesanan yang telah dibatalkan tidak dapat diubah lagi.");
     }
 
     if (before.orderStatus === "completed" && before.paymentStatus === "paid") {
@@ -918,7 +953,7 @@ export async function updateOrderProgress({
       const allowedNext = getAllowedNextStatuses(before);
       if (!allowedNext.includes(targetOrderStatus)) {
         throw new Error(
-          `Transisi status dari "${before.orderStatus}" ke "${targetOrderStatus}" tidak diizinkan untuk metode ${before.deliveryMethod}.`,
+          `Perubahan status dari "${getOrderStatusLabel(before.orderStatus)}" ke "${getOrderStatusLabel(targetOrderStatus)}" tidak diizinkan.`,
         );
       }
     }
@@ -1043,10 +1078,13 @@ export async function adjustOrderDeliveryFee({
   deliveryFee,
   reason,
 }: AdjustOrderDeliveryFeeInput): Promise<Order> {
+  if (isDemoSessionActive()) {
+    return demoAdjustOrderDeliveryFee({ actor, orderId, deliveryFee, reason });
+  }
   const parsed = adjustDeliveryFeeSchema.safeParse({ deliveryFee, reason });
   if (!parsed.success) {
     throw new Error(
-      parsed.error.issues[0]?.message ?? "Input penyesuaian ongkir tidak valid.",
+      parsed.error.issues[0]?.message ?? "Data penyesuaian ongkos kirim tidak valid.",
     );
   }
 
@@ -1085,7 +1123,7 @@ export async function adjustOrderDeliveryFee({
       )
     ) {
       throw new Error(
-        "Ongkos kirim tidak dapat diubah pada status/role saat ini.",
+        "Ongkos kirim tidak dapat diubah pada status atau peran saat ini.",
       );
     }
 
@@ -1151,16 +1189,19 @@ export async function voidOrderTransaction({
   orderId,
   reason,
 }: VoidOrderInput): Promise<Order> {
+  if (isDemoSessionActive()) {
+    return demoVoidOrderTransaction({ actor, orderId, reason });
+  }
   if (!canVoidTransactions(actor.role)) {
     throw new Error(
-      "Hanya Owner dan Admin yang berwenang melakukan Void/pembatalan transaksi.",
+      "Hanya Owner dan Admin yang berwenang membatalkan transaksi.",
     );
   }
 
   const parsed = voidOrderSchema.safeParse({ reason });
   if (!parsed.success) {
     throw new Error(
-      parsed.error.issues[0]?.message ?? "Alasan Void tidak valid.",
+      parsed.error.issues[0]?.message ?? "Alasan pembatalan tidak valid.",
     );
   }
 
@@ -1181,7 +1222,7 @@ export async function voidOrderTransaction({
       throw new Error("Transaksi atau pesanan tidak ditemukan.");
     }
     if (!productSnap.exists()) {
-      throw new Error("Dokumen produk utama tidak ditemukan untuk pengembalian stok.");
+      throw new Error("Data produk utama tidak ditemukan untuk pengembalian stok.");
     }
 
     const before = parseOrder(
@@ -1189,7 +1230,7 @@ export async function voidOrderTransaction({
       orderSnap.data() as Record<string, unknown>,
     );
     if (!canVoidOrder(actor.role, before)) {
-      throw new Error("Transaksi ini sudah dibatalkan atau di-Void sebelumnya.");
+      throw new Error("Transaksi ini sudah dibatalkan sebelumnya.");
     }
 
     const receiptRef = before.receiptId
@@ -1237,7 +1278,7 @@ export async function voidOrderTransaction({
       changeKg: restoredKg,
       stockAfterKg,
       referenceOrderId: before.id,
-      note: `Void ${before.orderNumber}: ${cleanReason}`,
+      note: `Pembatalan ${before.orderNumber}: ${cleanReason}`,
       actorId: actor.id,
       actorName: actor.name || actor.role,
       createdAt: nowIso,

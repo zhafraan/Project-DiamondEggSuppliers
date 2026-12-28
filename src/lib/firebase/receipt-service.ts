@@ -1,4 +1,9 @@
 import { doc, getDoc, updateDoc } from "firebase/firestore";
+import {
+  demoGetReceiptById,
+  demoMarkReceiptSentToCustomer,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { isStaffRole } from "@/lib/domain/roles";
 import { roundKg } from "@/lib/domain/stock";
 import {
@@ -74,7 +79,7 @@ export function parseReceipt(
       typeof data.totalAmount === "number" ? Math.round(data.totalAmount) : 0,
     paymentMethod,
     paymentStatus,
-    issuedBy: typeof data.issuedBy === "string" ? data.issuedBy : "Staff",
+    issuedBy: typeof data.issuedBy === "string" ? data.issuedBy : "Petugas",
     sentToCustomer: data.sentToCustomer === true,
     createdAt: toIsoDateString(data.createdAt),
   };
@@ -89,6 +94,9 @@ export function parseReceipt(
 export async function getReceiptById(
   receiptId: string,
 ): Promise<Receipt | null> {
+  if (isDemoSessionActive()) {
+    return demoGetReceiptById(receiptId);
+  }
   const db = getFirebaseDb();
   const snap = await getDoc(doc(db, "receipts", receiptId));
   if (!snap.exists()) {
@@ -101,6 +109,9 @@ export async function markReceiptSentToCustomer(
   receiptId: string,
   actorRole: UserRole | null | undefined,
 ): Promise<string | null> {
+  if (isDemoSessionActive()) {
+    return demoMarkReceiptSentToCustomer(receiptId, actorRole);
+  }
   if (!isStaffRole(actorRole)) {
     return null;
   }

@@ -10,6 +10,12 @@ import {
   writeBatch,
   type Unsubscribe,
 } from "firebase/firestore";
+import {
+  demoMarkAllNotificationsAsRead,
+  demoMarkNotificationAsRead,
+  demoSubscribeNotifications,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { isStaffRole } from "@/lib/domain/roles";
 import type { NotificationItem, UserProfile, UserRole } from "@/types/domain";
 import { getFirebaseDb, toIsoDateString } from "./client";
@@ -173,6 +179,9 @@ export function subscribeUserNotifications(
   ) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeNotifications(user, maxItems, onData);
+  }
   const db = getFirebaseDb();
   const staffUser = isStaffRole(user.role);
   const streamKeys = staffUser ? ["personal", "staff", "role"] : ["personal"];
@@ -268,7 +277,7 @@ export function subscribeUserNotifications(
           reportFirestoreSyncError(error);
           emitUpdate(tracker.markStreamError("role"));
           onError(
-            new Error(error.message || "Gagal memuat notifikasi role staff."),
+            new Error(error.message || "Gagal memuat notifikasi peran staf."),
           );
         },
       ),
@@ -283,6 +292,10 @@ export function subscribeUserNotifications(
 }
 
 export async function markNotificationAsRead(notifId: string): Promise<void> {
+  if (isDemoSessionActive()) {
+    demoMarkNotificationAsRead(notifId);
+    return;
+  }
   const db = getFirebaseDb();
   await updateDoc(doc(db, "notifications", notifId), {
     isRead: true,
@@ -293,6 +306,10 @@ export async function markAllNotificationsAsRead(
   unreadIds: readonly string[],
 ): Promise<void> {
   if (unreadIds.length === 0) {
+    return;
+  }
+  if (isDemoSessionActive()) {
+    demoMarkAllNotificationsAsRead(unreadIds);
     return;
   }
   const db = getFirebaseDb();

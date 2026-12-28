@@ -6,6 +6,12 @@ import {
   runTransaction,
   type Unsubscribe,
 } from "firebase/firestore";
+import {
+  demoGetStoreSettingsOnce,
+  demoSubscribeStoreSettings,
+  demoUpdateStoreSettings,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { normalizeIndonesianPhone } from "@/lib/domain/phone";
 import {
   canEditStoreIdentityAndPolicies,
@@ -90,6 +96,9 @@ export function subscribeStoreSettings(
   onData: (settings: StoreSettings | null) => void,
   onError: (error: Error) => void,
 ): Unsubscribe {
+  if (isDemoSessionActive()) {
+    return demoSubscribeStoreSettings(onData);
+  }
   const db = getFirebaseDb();
   return onSnapshot(
     doc(db, "settings", STORE_SETTINGS_DOC_ID),
@@ -112,7 +121,7 @@ export function subscribeStoreSettings(
       reportFirestoreSyncError(error);
       onError(
         new Error(
-          error.message || "Gagal membaca pengaturan toko dari Firestore.",
+          error.message || "Gagal memuat pengaturan toko.",
         ),
       );
     },
@@ -120,6 +129,9 @@ export function subscribeStoreSettings(
 }
 
 export async function getStoreSettingsOnce(): Promise<StoreSettings | null> {
+  if (isDemoSessionActive()) {
+    return demoGetStoreSettingsOnce();
+  }
   const db = getFirebaseDb();
   const snap = await getDoc(doc(db, "settings", STORE_SETTINGS_DOC_ID));
   if (!snap.exists()) {
@@ -227,6 +239,9 @@ export function buildStoreSettingsAuditSnapshots(
 export async function updateStoreSettings(
   input: UpdateStoreSettingsInput,
 ): Promise<StoreSettings> {
+  if (isDemoSessionActive()) {
+    return demoUpdateStoreSettings(input);
+  }
   if (!canManageStoreSettings(input.actor.role)) {
     throw new Error(
       "Hanya Owner dan Admin yang berwenang mengubah pengaturan toko.",
@@ -331,7 +346,7 @@ export async function updateStoreSettings(
   if (!parsedAdmin.success) {
     throw new Error(
       parsedAdmin.error.issues[0]?.message ??
-        "Input pengaturan ongkir atau pembayaran tidak valid.",
+        "Data pengaturan ongkos kirim atau pembayaran tidak valid.",
     );
   }
 
@@ -349,7 +364,7 @@ export async function updateStoreSettings(
     const snap = await tx.get(settingsRef);
     if (!snap.exists()) {
       throw new Error(
-        "Dokumen settings/store_config belum diinisialisasi. Minta Owner menyimpan pengaturan awal terlebih dahulu.",
+        "Pengaturan awal toko belum dibuat. Hubungi Owner untuk menyimpannya terlebih dahulu.",
       );
     }
 

@@ -14,6 +14,10 @@ import {
 } from "firebase/firestore";
 import { normalizeIndonesianPhone } from "@/lib/domain/phone";
 import { isStaffRole } from "@/lib/domain/roles";
+import {
+  demoCompleteCustomerProfile,
+  isDemoSessionActive,
+} from "@/lib/demo/ui-testing-store";
 import { completeCustomerProfileSchema, staffLoginSchema } from "@/types/api";
 import type { UserProfile, UserRole } from "@/types/domain";
 import {
@@ -70,21 +74,21 @@ export function mapFirebaseAuthError(error: unknown): string {
     case "auth/invalid-credential":
     case "auth/wrong-password":
     case "auth/user-not-found":
-      return "Email atau kata sandi tidak sesuai. Periksa kembali akun staff Anda.";
+      return "Email atau kata sandi tidak sesuai. Periksa kembali data akun Anda.";
     case "auth/invalid-email":
       return "Format email tidak valid.";
     case "auth/user-disabled":
-      return "Akun ini telah dinonaktifkan di Firebase Authentication.";
+      return "Akun ini sedang nonaktif. Hubungi pengelola toko untuk bantuan.";
     case "auth/too-many-requests":
       return "Terlalu banyak percobaan masuk. Tunggu beberapa saat lalu coba lagi.";
     case "auth/network-request-failed":
-      return "Koneksi internet bermasalah. Periksa sinyal Anda lalu coba lagi.";
+      return "Koneksi internet bermasalah. Periksa jaringan Anda lalu coba lagi.";
     case "auth/popup-closed-by-user":
-      return "Jendela login Google ditutup sebelum selesai. Klik tombol untuk mencoba lagi.";
+      return "Jendela masuk Google ditutup sebelum selesai. Silakan coba lagi.";
     case "auth/popup-blocked":
-      return "Popup login Google diblokir browser. Izinkan popup untuk situs ini.";
+      return "Jendela masuk Google diblokir oleh peramban. Izinkan jendela sembul untuk situs ini.";
     case "permission-denied":
-      return "Akses ditolak oleh aturan keamanan Firestore. Pastikan dokumen profil dan role Anda sudah aktif.";
+      return "Akses ditolak. Pastikan profil dan peran akun Anda aktif.";
     default:
       return error instanceof Error
         ? error.message
@@ -137,6 +141,13 @@ export async function completeCustomerProfile(
   uid: string,
   input: { name: string; phone: string; email?: string },
 ): Promise<{ name: string; phone: string }> {
+  if (isDemoSessionActive()) {
+    return demoCompleteCustomerProfile(uid, {
+      name: input.name,
+      phone: input.phone,
+    });
+  }
+
   const parsed = completeCustomerProfileSchema.safeParse({
     name: input.name,
     phone: input.phone,
@@ -178,6 +189,48 @@ export async function completeCustomerProfile(
   return { name: trimmedName, phone: normalizedPhone };
 }
 
+export async function signInWithEmailUnified(
+  email: string,
+  password: string,
+): Promise<UserProfile> {
+  const parsed = staffLoginSchema.safeParse({ email, password });
+  if (!parsed.success) {
+    throw new Error(
+      parsed.error.issues[0]?.message ?? "Email atau kata sandi tidak valid.",
+    );
+  }
+
+  const auth = getFirebaseAuth();
+  const db = getFirebaseDb();
+
+  const credential = await signInWithEmailAndPassword(
+    auth,
+    parsed.data.email,
+    parsed.data.password,
+  );
+  const userRef = doc(db, "users", credential.user.uid);
+  const snap = await getDoc(userRef);
+
+  if (!snap.exists()) {
+    await signOut(auth);
+    throw new Error("Profil akun belum terdaftar pada sistem.");
+  }
+
+  const profile = parseUserProfile(
+    snap.id,
+    snap.data() as Record<string, unknown>,
+  );
+
+  if (!profile.isActive) {
+    await signOut(auth);
+    throw new Error(
+      "Akun ini sedang nonaktif. Hubungi Owner atau Admin untuk mengaktifkannya kembali.",
+    );
+  }
+
+  return profile;
+}
+
 export async function signInStaffWithEmail(
   email: string,
   password: string,
@@ -200,9 +253,7 @@ export async function signInStaffWithEmail(
 
   if (!snap.exists()) {
     await signOut(auth);
-    throw new Error(
-      "Dokumen profil staff belum terdaftar di Firestore (users/{uid}). Lengkapi sesuai SETUP_FIREBASE.md.",
-    );
+    throw new Error("Profil akun staf belum terdaftar pada sistem.");
   }
 
   const profile = parseUserProfile(
@@ -213,14 +264,14 @@ export async function signInStaffWithEmail(
   if (!isStaffRole(profile.role)) {
     await signOut(auth);
     throw new Error(
-      "Akun ini terdaftar sebagai Pembeli, bukan Staff. Silakan masuk melalui halaman Login Pembeli.",
+      "Akun ini terdaftar sebagai Pembeli. Silakan masuk melalui halaman Masuk.",
     );
   }
 
   if (!profile.isActive) {
     await signOut(auth);
     throw new Error(
-      "Akun staff ini sedang nonaktif. Hubungi Owner atau Admin untuk mengaktifkannya kembali.",
+      "Akun staf ini sedang nonaktif. Hubungi Owner atau Admin untuk mengaktifkannya kembali.",
     );
   }
 
