@@ -316,7 +316,7 @@ function StockManagementContent() {
       setIsAvailableDraft(null);
       setFeedback({
         type: "success",
-        text: "Harga jual dan batas stok menipis berhasil diperbarui serta tercatat di audit log.",
+        text: "Harga jual dan batas peringatan stok berhasil diperbarui.",
       });
     } catch (error) {
       setFeedback({
@@ -381,19 +381,19 @@ function StockManagementContent() {
   }[] = [
     {
       id: "restock",
-      label: "Stok Masuk (+HPP)",
+      label: "Stok Masuk",
       icon: PackagePlus,
       visible: true,
     },
     {
       id: "damaged",
-      label: "Telur Pecah/Susut",
+      label: "Telur Susut",
       icon: AlertTriangle,
       visible: true,
     },
     {
       id: "pricing",
-      label: "Harga & Threshold",
+      label: "Harga dan Batas Stok",
       icon: Tag,
       visible: canEditPrices,
     },
@@ -413,11 +413,11 @@ function StockManagementContent() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-          Manajemen Stok Real-Time
+          Manajemen Stok
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Konversi baku 1 peti = {product?.crateWeightKg ?? 10} kg. Seluruh
-          perubahan stok diproses atomik melalui Firestore Transaction.
+          Kelola stok masuk, pencatatan telur susut, harga jual, dan stok
+          opname. Standar grosir: 1 peti = {product?.crateWeightKg ?? 10} kg.
         </p>
       </div>
 
@@ -426,7 +426,7 @@ function StockManagementContent() {
           role="status"
           className="rounded-[24px] bg-deep-dark p-6 text-sm text-ink-dark-muted"
         >
-          Memuat data stok Telur Ayam Negeri dari Firestore...
+          Memuat informasi stok...
         </div>
       )}
 
@@ -435,7 +435,7 @@ function StockManagementContent() {
           role="alert"
           className="rounded-[20px] border border-danger/30 bg-red-50 p-5 text-sm text-danger"
         >
-          <p className="font-semibold">Gagal terhubung ke data stok</p>
+          <p className="font-semibold">Gagal memuat informasi stok</p>
           <p className="mt-1 text-xs">{productError}</p>
         </div>
       )}
@@ -443,15 +443,10 @@ function StockManagementContent() {
       {!productLoading && !productError && !product && (
         <div className="rounded-[20px] border border-accent bg-warning-wash p-6 text-warning">
           <p className="font-display text-lg font-bold">
-            Dokumen produk belum dibuat di Firestore
+            Data produk belum tersedia
           </p>
           <p className="mt-1 text-sm leading-relaxed">
-            Buat dokumen{" "}
-            <code className="rounded-[6px] bg-surface px-1.5 py-0.5 font-mono text-xs text-ink">
-              products/telur-ayam-negeri
-            </code>{" "}
-            di Firebase Console mengikuti Langkah 5C pada SETUP_FIREBASE.md agar
-            stok dan transaksi bisa berjalan.
+            Lengkapi data produk utama terlebih dahulu untuk mengelola stok.
           </p>
         </div>
       )}
@@ -459,13 +454,13 @@ function StockManagementContent() {
       {!productLoading && !productError && product && (
         <>
           <section
-            aria-label="Ringkasan stok real-time saat ini"
+            aria-label="Ringkasan stok terkini"
             className="rounded-[24px] bg-deep-dark p-6 text-canvas sm:p-7"
           >
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-medium text-ink-dark-muted">
-                  {product.name} · SKU {product.sku}
+                  {product.name}
                 </p>
                 <p className="mt-1.5 font-display text-[28px] font-bold leading-tight text-white tabular-nums sm:text-[36px]">
                   {formatStockDisplay(product.stockInKg, product.crateWeightKg)}
@@ -519,7 +514,7 @@ function StockManagementContent() {
               </div>
               <div>
                 <dt className="text-xs text-ink-dark-muted">
-                  Harga Modal Terakhir (HPP/kg)
+                  Harga Modal Terakhir (per kg)
                 </dt>
                 <dd className="mt-1 font-display text-xl font-bold text-surface-subtle tabular-nums">
                   {formatRupiah(product.latestCostPerKg)}
@@ -595,7 +590,7 @@ function StockManagementContent() {
                 <div className="space-y-4 lg:col-span-7">
                   <div>
                     <span className="block text-sm font-semibold text-ink">
-                      Satuan Input Stok Masuk
+                      Satuan Stok Masuk
                     </span>
                     <div className="mt-2 grid grid-cols-2 gap-2">
                       <button
@@ -650,7 +645,7 @@ function StockManagementContent() {
                         htmlFor="restock-cost"
                         className="block text-sm font-semibold text-ink"
                       >
-                        Harga Modal Terakhir / kg (Rp)
+                        Harga Modal per kg (Rp)
                       </label>
                       <input
                         id="restock-cost"
@@ -672,7 +667,7 @@ function StockManagementContent() {
                       htmlFor="restock-note"
                       className="block text-sm font-semibold text-ink"
                     >
-                      Catatan Supplier / Pengiriman (Opsional)
+                      Catatan Pemasok (Opsional)
                     </label>
                     <input
                       id="restock-note"
@@ -708,7 +703,7 @@ function StockManagementContent() {
                           </dd>
                         </div>
                         <div className="flex justify-between">
-                          <dt className="text-ink-muted">HPP Modal Baru</dt>
+                          <dt className="text-ink-muted">Harga Modal Baru</dt>
                           <dd className="font-semibold text-ink">
                             {restockCostParsed !== null
                               ? `${formatRupiah(restockCostParsed)}/kg`
@@ -810,7 +805,7 @@ function StockManagementContent() {
                         </div>
                         <div className="flex justify-between border-t border-danger/15 pt-2">
                           <dt className="font-medium text-ink">
-                            Kerugian (x HPP {formatRupiah(product.latestCostPerKg)})
+                            Estimasi Kerugian ({formatRupiah(product.latestCostPerKg)}/kg)
                           </dt>
                           <dd className="font-display text-base font-bold text-danger">
                             {formatRupiah(damagedPreview.lossAmount)}
@@ -914,7 +909,7 @@ function StockManagementContent() {
                       htmlFor="price-reason"
                       className="block text-sm font-semibold text-ink"
                     >
-                      Alasan Perubahan Harga (Tercatat di Audit Log)
+                      Alasan Perubahan Harga
                     </label>
                     <input
                       id="price-reason"
@@ -954,7 +949,7 @@ function StockManagementContent() {
                   >
                     {submitting
                       ? "Menyimpan Perubahan..."
-                      : "Simpan Harga & Pengaturan Stok"}
+                      : "Simpan Perubahan"}
                   </button>
                 </div>
               </form>
@@ -992,7 +987,7 @@ function StockManagementContent() {
                       htmlFor="adjust-reason"
                       className="block text-sm font-semibold text-ink"
                     >
-                      Alasan Penyesuaian Opname (Wajib, Tercatat di Audit Log)
+                      Alasan Penyesuaian Opname
                     </label>
                     <input
                       id="adjust-reason"

@@ -250,11 +250,11 @@ function KasirPosContent() {
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-            Menu Kasir Kios (POS)
+            Kasir Kios
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Pilih preset cepat berat kg atau peti, konfirmasi pembayaran lunas,
-            dan terbitkan nota PDF atau WhatsApp dalam hitungan detik.
+            Catat penjualan langsung di kios untuk satuan kilogram maupun peti,
+            lalu terbitkan nota digital.
           </p>
         </div>
 
@@ -262,7 +262,7 @@ function KasirPosContent() {
           <div className="flex items-center gap-2.5 rounded-[12px] bg-deep-dark px-4 py-2.5 text-canvas">
             <Scale className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <div>
-              <p className="text-[11px] text-ink-dark-muted">Stok Real-Time</p>
+              <p className="text-[11px] text-ink-dark-muted">Stok Tersedia</p>
               <p className="font-display text-sm font-bold text-white tabular-nums">
                 {formatStockDisplay(product.stockInKg, product.crateWeightKg)}
               </p>
@@ -281,7 +281,7 @@ function KasirPosContent() {
           role="status"
           className="rounded-[20px] border border-border bg-surface p-8 text-center text-sm text-ink-muted"
         >
-          Memuat harga dan stok real-time kios dari Firestore...
+          Memuat data kasir...
         </div>
       )}
 
@@ -290,7 +290,7 @@ function KasirPosContent() {
           role="alert"
           className="rounded-[20px] border border-danger/30 bg-red-50 p-6 text-sm text-danger"
         >
-          <p className="font-semibold">Gagal memuat data produk kasir</p>
+          <p className="font-semibold">Gagal memuat data produk</p>
           <p className="mt-1">{loadError}</p>
         </div>
       )}
@@ -298,14 +298,11 @@ function KasirPosContent() {
       {!loading && !loadError && !product && (
         <div className="rounded-[20px] border border-border bg-surface p-6">
           <h2 className="font-display text-lg font-bold text-ink">
-            Produk Utama Belum Tersedia
+            Data Produk Belum Tersedia
           </h2>
           <p className="mt-1.5 text-sm text-ink-muted">
-            Buat dokumen{" "}
-            <code className="rounded-[6px] bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-primary">
-              products/telur-ayam-negeri
-            </code>{" "}
-            di Firebase Console sesuai SETUP_FIREBASE.md untuk mulai bertransaksi.
+            Silakan lengkapi data produk utama terlebih dahulu sebelum mencatat
+            transaksi.
           </p>
         </div>
       )}
@@ -400,7 +397,7 @@ function KasirPosContent() {
 
               <div className="mt-5">
                 <p className="text-xs font-semibold text-ink-muted">
-                  Preset Cepat 1-Tap (
+                  Pilihan Cepat (
                   {effectiveUnitType === "crate" ? "Peti" : "Kilogram"})
                 </p>
                 <div className="mt-2.5 grid grid-cols-4 gap-2.5">
@@ -498,7 +495,7 @@ function KasirPosContent() {
                     type="text"
                     value={customerName}
                     onChange={(event) => setCustomerName(event.target.value)}
-                    placeholder="Default: Pelanggan Kios"
+                    placeholder="Opsional, contoh: Ibu Sari"
                     className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted/70"
                   />
                 </div>
@@ -507,7 +504,7 @@ function KasirPosContent() {
                     htmlFor="pos-customer-phone"
                     className="block text-xs font-semibold text-ink"
                   >
-                    No. WhatsApp
+                    Nomor WhatsApp
                   </label>
                   <input
                     id="pos-customer-phone"
@@ -527,7 +524,7 @@ function KasirPosContent() {
           <div className="space-y-5 md:col-span-5">
             <div className="rounded-[24px] border border-border bg-surface p-5 sm:p-6">
               <h2 className="font-display text-lg font-bold text-ink">
-                Ringkasan Pembayaran (Lunas)
+                Ringkasan Pembayaran
               </h2>
 
               <dl className="mt-4 space-y-2.5 border-b border-border pb-4 text-sm">
@@ -555,7 +552,7 @@ function KasirPosContent() {
 
               <div className="mt-5">
                 <p className="text-xs font-semibold text-ink-muted">
-                  Metode Pembayaran Kios
+                  Metode Pembayaran
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2">
                   {(
@@ -593,7 +590,7 @@ function KasirPosContent() {
               {paymentMethod === "cash" && (
                 <div className="mt-5 space-y-3 rounded-[16px] bg-canvas p-4">
                   <p className="text-xs font-semibold text-ink">
-                    Preset Cepat Uang Tunai
+                    Pilihan Nominal Tunai
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -643,7 +640,7 @@ function KasirPosContent() {
                       }}
                       placeholder={
                         totalAmount > 0
-                          ? `Default uang pas (${totalAmount})`
+                          ? `Otomatis uang pas (${formatRupiah(totalAmount)})`
                           : "0"
                       }
                       className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 font-display text-base font-bold text-ink tabular-nums"
@@ -704,7 +701,7 @@ function KasirPosContent() {
                           className="h-40 w-40 rounded-[8px] object-contain"
                         />
                         <span className="mt-1.5 text-[11px] text-ink-muted">
-                          Tunjukkan ke pelanggan untuk scan QRIS toko
+                          Tunjukkan kepada pelanggan untuk memindai QRIS toko
                         </span>
                       </div>
                     )}
@@ -741,7 +738,7 @@ function KasirPosContent() {
                 <span>
                   {submitting
                     ? "Menyimpan Transaksi..."
-                    : "Simpan Transaksi & Terbitkan Nota"}
+                    : "Simpan dan Terbitkan Nota"}
                 </span>
               </button>
             </div>
@@ -771,7 +768,7 @@ function KasirPosContent() {
                 disabled={!canSubmit}
                 className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover disabled:opacity-50"
               >
-                <span>{submitting ? "Menyimpan..." : "Bayar & Terbitkan Nota"}</span>
+                <span>{submitting ? "Menyimpan..." : "Simpan dan Terbitkan"}</span>
               </button>
             </div>
           </div>

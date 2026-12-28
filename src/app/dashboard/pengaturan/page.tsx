@@ -155,7 +155,7 @@ function StoreSettingsContent() {
     if (parsedFreeMinKg === null || parsedFreeMinKg < 0) {
       setFeedback({
         type: "error",
-        text: "Minimal berat gratis ongkir harus berupa angka 0 atau lebih (boleh desimal dengan koma/titik).",
+        text: "Minimal berat gratis ongkos kirim harus berupa angka 0 atau lebih (boleh desimal dengan koma atau titik).",
       });
       return;
     }
@@ -184,7 +184,7 @@ function StoreSettingsContent() {
       setForm(toFormState(updated));
       setFeedback({
         type: "success",
-        text: "Pengaturan toko berhasil disimpan dan tercatat pada Log Sensitif (audit_logs).",
+        text: "Pengaturan toko berhasil disimpan.",
       });
     } catch (error) {
       setFeedback({
@@ -223,11 +223,11 @@ function StoreSettingsContent() {
       <section className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-            Pengaturan Toko, Ongkir &amp; Rekening/QRIS
+            Pengaturan Toko
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Kelola identitas kios, aturan ongkos kirim, nomor rekening bank, dan
-            gambar QRIS statis toko untuk checkout pembeli.
+            Kelola identitas kios, tarif ongkos kirim, nomor rekening bank, dan
+            gambar QRIS toko.
           </p>
         </div>
 
@@ -243,11 +243,10 @@ function StoreSettingsContent() {
         <div className="flex items-start gap-3 rounded-[16px] border border-border bg-surface-subtle/60 p-4 text-xs text-ink">
           <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
-            <span className="font-semibold">Akses Admin (Terbatas):</span> Anda
-            dapat mengatur tarif ongkir standar, syarat gratis ongkir, nomor
-            rekening bank, dan tautan QRIS toko. Identitas utama toko dan
-            kebijakan izin ubah ongkir manual oleh Karyawan hanya dapat diubah
-            oleh Owner.
+            <span className="font-semibold">Akses Admin:</span> Anda dapat
+            mengatur tarif ongkos kirim, syarat gratis ongkos kirim, rekening
+            bank, dan tautan QRIS toko. Identitas toko serta kebijakan ongkos
+            kirim manual hanya dapat diubah oleh Owner.
           </p>
         </div>
       )}
@@ -256,18 +255,13 @@ function StoreSettingsContent() {
         <div className="rounded-[16px] border border-warning/30 bg-warning-wash p-4 text-sm text-warning">
           {isOwner ? (
             <p>
-              Dokumen{" "}
-              <code className="font-mono text-xs">settings/store_config</code>{" "}
-              belum ditemukan di Firestore. Lengkapi formulir di bawah lalu
-              simpan untuk membuat konfigurasi awal toko.
+              Pengaturan awal toko belum tersimpan. Lengkapi formulir di bawah
+              lalu klik Simpan Pengaturan.
             </p>
           ) : (
             <p>
-              Dokumen{" "}
-              <code className="font-mono text-xs">settings/store_config</code>{" "}
-              belum diinisialisasi. Minta Owner menyimpan pengaturan awal
-              terlebih dahulu sebelum Admin dapat mengubah tarif ongkir atau
-              rekening.
+              Pengaturan awal toko belum dibuat. Hubungi Owner untuk menyimpan
+              pengaturan awal terlebih dahulu.
             </p>
           )}
         </div>
@@ -322,7 +316,7 @@ function StoreSettingsContent() {
           role="status"
           className="rounded-[20px] border border-border bg-surface p-10 text-center text-sm text-ink-muted"
         >
-          Memuat pengaturan toko dari Firestore...
+          Memuat pengaturan toko...
         </div>
       )}
 
@@ -344,7 +338,7 @@ function StoreSettingsContent() {
             <section className="rounded-[20px] border border-border bg-surface p-5 sm:p-6">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-lg font-bold text-ink">
-                  Identitas &amp; Kontak WhatsApp Toko
+                  Identitas dan Kontak Toko
                 </h2>
                 {!isOwner && (
                   <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
@@ -377,7 +371,7 @@ function StoreSettingsContent() {
                     htmlFor="store-whatsapp"
                     className="block text-xs font-semibold text-ink-muted"
                   >
-                    Nomor WhatsApp Resmi Toko (untuk Pesan Cepat &amp; Bukti Transfer)
+                    Nomor WhatsApp Toko
                   </label>
                   <input
                     id="store-whatsapp"
@@ -397,7 +391,7 @@ function StoreSettingsContent() {
                     htmlFor="store-address"
                     className="block text-xs font-semibold text-ink-muted"
                   >
-                    Alamat Kios (tampil pada Nota PDF)
+                    Alamat Kios
                   </label>
                   <textarea
                     id="store-address"
@@ -425,7 +419,7 @@ function StoreSettingsContent() {
                     htmlFor="default-delivery-fee"
                     className="block text-xs font-semibold text-ink-muted"
                   >
-                    Tarif Ongkir Flat Standar (Rp)
+                    Tarif Ongkos Kirim Standar (Rp)
                   </label>
                   <input
                     id="default-delivery-fee"
@@ -446,7 +440,7 @@ function StoreSettingsContent() {
                     htmlFor="free-delivery-min-kg"
                     className="block text-xs font-semibold text-ink-muted"
                   >
-                    Minimal Berat Gratis Ongkir (kg, 0 = nonaktif)
+                    Minimal Berat Gratis Ongkos Kirim (kg, isi 0 jika nonaktif)
                   </label>
                   <input
                     id="free-delivery-min-kg"
@@ -480,12 +474,11 @@ function StoreSettingsContent() {
                   />
                   <span className="text-sm text-ink">
                     <span className="font-semibold">
-                      Izinkan Karyawan mengubah ongkir manual sebelum lunas/kirim
+                      Izinkan Karyawan mengubah ongkos kirim secara manual
                     </span>
                     <span className="mt-0.5 block text-xs text-ink-muted">
-                      Kebijakan kontrol internal (khusus Owner). Setiap
-                      penyesuaian ongkir oleh Karyawan tetap tercatat pada Log
-                      Sensitif.
+                      Khusus Owner. Setiap penyesuaian ongkos kirim tetap
+                      tercatat pada riwayat aktivitas.
                     </span>
                   </span>
                 </label>
@@ -494,11 +487,11 @@ function StoreSettingsContent() {
 
             <section className="rounded-[20px] border border-border bg-surface p-5 sm:p-6">
               <h2 className="font-display text-lg font-bold text-ink">
-                Rekening Bank &amp; QRIS Toko (Rp 0 Potongan)
+                Rekening Bank dan QRIS Toko
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
-                Ditampilkan otomatis kepada pembeli saat memilih Transfer Bank
-                atau QRIS Toko di checkout dan riwayat pesanan.
+                Ditampilkan kepada pembeli saat memilih Transfer Bank atau QRIS
+                Toko pada halaman pemesanan.
               </p>
 
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -568,7 +561,7 @@ function StoreSettingsContent() {
                     htmlFor="qris-image-url"
                     className="block text-xs font-semibold text-ink-muted"
                   >
-                    Tautan Gambar QRIS Statis (HTTPS atau file di /images/...)
+                    Tautan Gambar QRIS Toko
                   </label>
                   <input
                     id="qris-image-url"
@@ -583,16 +576,13 @@ function StoreSettingsContent() {
                   />
                   {!qrisUrlValid && (
                     <p role="alert" className="mt-1 text-xs text-danger">
-                      Tautan QRIS tidak valid. Gunakan awalan{" "}
-                      <code className="font-mono">https://</code> atau path
-                      lokal <code className="font-mono">/images/...</code>.
+                      Tautan QRIS tidak valid. Gunakan awalan https:// atau
+                      jalur gambar lokal seperti /images/qris-toko.png.
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-ink-muted">
-                    Mode Spark Gratis tanpa Firebase Storage: simpan gambar QRIS
-                    di folder{" "}
-                    <code className="font-mono">public/images/</code> atau tautan
-                    HTTPS statis yang dapat diakses publik.
+                    Gunakan tautan gambar HTTPS atau file gambar QRIS yang
+                    tersimpan di toko.
                   </p>
                 </div>
               </div>
@@ -603,7 +593,7 @@ function StoreSettingsContent() {
                 htmlFor="settings-reason"
                 className="block text-xs font-semibold text-ink-muted"
               >
-                Alasan Perubahan Pengaturan (Wajib untuk Audit Log)
+                Alasan Perubahan
               </label>
               <input
                 id="settings-reason"
@@ -613,7 +603,7 @@ function StoreSettingsContent() {
                 disabled={saving || (!isOwner && !hasDoc)}
                 value={form.reason}
                 onChange={(e) => updateField("reason", e.target.value)}
-                placeholder="Contoh: Pembaruan nomor rekening BCA dan tarif ongkir"
+                placeholder="Contoh: Pembaruan nomor rekening BCA dan tarif ongkos kirim"
                 className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink disabled:bg-canvas"
               />
 
@@ -643,12 +633,12 @@ function StoreSettingsContent() {
                   aria-hidden="true"
                 />
                 <h2 className="font-display text-lg font-bold text-ink">
-                  Pratinjau Tampilan Pembeli
+                  Pratinjau Instruksi Pembayaran
                 </h2>
               </div>
               <p className="mt-1 text-xs text-ink-muted">
-                Contoh tampilan kartu instruksi pembayaran yang akan muncul di
-                halaman checkout dan riwayat pembeli.
+                Tampilan instruksi pembayaran yang akan dilihat oleh pembeli
+                pada halaman pemesanan dan riwayat.
               </p>
 
               <div
@@ -685,8 +675,8 @@ function StoreSettingsContent() {
               <div className="mt-4">
                 <TransferInstructionCard
                   order={{
-                    orderNumber: "ORD-CONTOH-0001",
-                    customerName: "Pembeli Contoh",
+                    orderNumber: "ORD-20261228-0001",
+                    customerName: "Pelanggan",
                     totalAmount: 295000,
                     paymentMethod: previewMethod,
                     totalWeightKg: 10,

@@ -211,11 +211,11 @@ function FinancialReportsContent() {
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-            Laporan Penjualan &amp; Audit
+            Laporan Keuangan
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Pantau omzet kios vs online, estimasi HPP, laba kotor, kerugian
-            telur pecah/susut, laba bersih, serta log aksi sensitif.
+            Pantau ringkasan omzet, harga pokok, laba bersih, kerugian susut,
+            dan riwayat aktivitas toko.
           </p>
         </div>
 
@@ -227,7 +227,7 @@ function FinancialReportsContent() {
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Export CSV (Excel)</span>
+            <span>Unduh CSV</span>
           </button>
         )}
       </section>
@@ -265,7 +265,7 @@ function FinancialReportsContent() {
             }`}
           >
             <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-            <span>Log Sensitif (Audit)</span>
+            <span>Riwayat Aktivitas</span>
           </button>
         )}
       </div>
@@ -288,7 +288,7 @@ function FinancialReportsContent() {
                   [
                     { id: "daily", label: "Harian" },
                     { id: "monthly", label: "Bulanan" },
-                    { id: "custom", label: "Rentang Custom" },
+                    { id: "custom", label: "Rentang Tanggal" },
                   ] as const
                 ).map((mode) => (
                   <button
@@ -470,16 +470,13 @@ function FinancialReportsContent() {
           {!loading && !error && report && !report.hasData && (
             <div className="rounded-[20px] border border-border bg-surface p-8 text-center">
               <h2 className="font-display text-xl font-bold text-ink">
-                Belum Ada Data Penjualan atau Susut
+                Belum Ada Data
               </h2>
               <p className="mt-1.5 text-sm text-ink-muted">
-                Tidak ditemukan rekap{" "}
-                <code className="rounded-[6px] bg-surface-subtle px-1.5 py-0.5 font-mono text-xs text-primary">
-                  sales_summaries
-                </code>{" "}
-                untuk periode <span className="font-semibold text-ink">{periodLabel}</span>.
-                Data akan muncul otomatis setelah transaksi lunas atau catatan
-                telur pecah disimpan.
+                Belum ada catatan transaksi atau susut untuk periode{" "}
+                <span className="font-semibold text-ink">{periodLabel}</span>.
+                Ringkasan akan tampil otomatis setelah transaksi lunas atau
+                catatan telur susut tersimpan.
               </p>
             </div>
           )}
@@ -560,7 +557,7 @@ function FinancialReportsContent() {
               >
                 <div className="rounded-[16px] border border-border bg-surface p-5">
                   <p className="text-xs font-medium text-ink-muted">
-                    Estimasi HPP (Modal)
+                    Estimasi Modal (HPP)
                   </p>
                   <p className="mt-2 font-display text-2xl font-bold text-ink tabular-nums">
                     {formatRupiah(summary.totalCogs)}
@@ -618,7 +615,7 @@ function FinancialReportsContent() {
                 className="rounded-[20px] border border-border bg-surface p-5 sm:p-6"
               >
                 <h2 className="font-display text-lg font-bold text-ink">
-                  Pecahan Metode Pembayaran
+                  Rincian Metode Pembayaran
                 </h2>
                 <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {PAYMENT_METHOD_KEYS.map((method) => (
@@ -663,12 +660,12 @@ function FinancialReportsContent() {
                       <thead>
                         <tr className="border-b border-border text-xs font-semibold text-ink-muted">
                           <th className="py-3 pr-4">Tanggal</th>
-                          <th className="px-3 py-3 text-right">Trx</th>
+                          <th className="px-3 py-3 text-right">Transaksi</th>
                           <th className="px-3 py-3 text-right">Terjual (kg)</th>
                           <th className="px-3 py-3 text-right">Omzet Kios</th>
                           <th className="px-3 py-3 text-right">Omzet Online</th>
                           <th className="px-3 py-3 text-right">Total Omzet</th>
-                          <th className="px-3 py-3 text-right">HPP</th>
+                          <th className="px-3 py-3 text-right">Modal (HPP)</th>
                           <th className="px-3 py-3 text-right">Susut</th>
                           <th className="py-3 pl-3 text-right">Laba Bersih</th>
                         </tr>

@@ -86,10 +86,10 @@ export function PosReceiptPanel({
           </div>
           <div>
             <p className="text-xs font-semibold text-primary">
-              Transaksi Kios Tersimpan &amp; Stok Terpotong
+              Transaksi Berhasil Disimpan
             </p>
             <h2 className="mt-0.5 font-display text-2xl font-bold text-ink">
-              Nota Digital Siap Dikirim
+              Nota Digital Siap Digunakan
             </h2>
             <p className="mt-1 font-mono text-xs text-ink-muted">
               {receipt.receiptNumber} · {order.orderNumber}
@@ -186,7 +186,7 @@ export function PosReceiptPanel({
             className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[8px] bg-accent px-4 text-sm font-semibold text-deep-dark shadow-[var(--shadow-control)] transition-colors hover:bg-accent/90 sm:flex-none"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Kirim via WhatsApp</span>
+            <span>Kirim melalui WhatsApp</span>
           </button>
 
           <button
@@ -195,7 +195,7 @@ export function PosReceiptPanel({
             className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors hover:bg-surface-subtle sm:flex-none"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Unduh Nota PDF</span>
+            <span>Unduh PDF</span>
           </button>
 
           <Link

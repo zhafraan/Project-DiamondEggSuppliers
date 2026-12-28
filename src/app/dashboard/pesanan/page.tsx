@@ -188,7 +188,7 @@ function OrdersQueueContent() {
       });
       setFeeModalOrder(null);
       setFeedbackSuccess(
-        `Ongkos kirim ${updated.orderNumber} diperbarui dan tercatat di audit log.`,
+        `Ongkos kirim ${updated.orderNumber} berhasil diperbarui.`,
       );
     } catch (error) {
       setFeeModalError(
@@ -219,11 +219,11 @@ function OrdersQueueContent() {
       });
       setVoidModalOrder(null);
       setFeedbackSuccess(
-        `Transaksi ${updated.orderNumber} berhasil di-Void. Stok telah dikembalikan dan tercatat di audit log.`,
+        `Transaksi ${updated.orderNumber} berhasil dibatalkan dan stok telah dikembalikan.`,
       );
     } catch (error) {
       setVoidModalError(
-        error instanceof Error ? error.message : "Gagal melakukan Void transaksi.",
+        error instanceof Error ? error.message : "Gagal membatalkan transaksi.",
       );
     } finally {
       setVoidModalBusy(false);
@@ -231,10 +231,10 @@ function OrdersQueueContent() {
   }
 
   const tabs: { id: QueueTab; label: string; count: number }[] = [
-    { id: "active", label: "Antrean Aktif", count: counts.active },
-    { id: "courier", label: "Kurir Antar", count: counts.courier },
+    { id: "active", label: "Aktif", count: counts.active },
+    { id: "courier", label: "Pengantaran", count: counts.courier },
     { id: "completed", label: "Selesai", count: counts.completed },
-    { id: "voided", label: "Void / Batal", count: counts.voided },
+    { id: "voided", label: "Dibatalkan", count: counts.voided },
     { id: "all", label: "Semua", count: counts.all },
   ];
 
@@ -245,11 +245,11 @@ function OrdersQueueContent() {
       <section className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-            Antrean Pesanan &amp; Kartu Kurir
+            Antrean Pesanan
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Proses pesanan online, buka Google Maps, hubungi pembeli 1-tap, dan
-            selesaikan COD langsung dari HP lapangan.
+            Kelola pesanan masuk, koordinasi pengantaran, dan pembaruan status
+            pembayaran.
           </p>
         </div>
       </section>
@@ -305,7 +305,7 @@ function OrdersQueueContent() {
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Cari nomor pesanan, nama, no. HP, atau alamat..."
+              placeholder="Cari nomor pesanan, nama, nomor HP, atau alamat..."
               className="min-h-[44px] w-full rounded-[8px] border border-border bg-surface pr-3.5 pl-10 text-sm text-ink placeholder:text-ink-muted/70"
             />
           </div>
@@ -322,9 +322,9 @@ function OrdersQueueContent() {
               }
               className="min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm font-medium text-ink"
             >
-              <option value="all">Semua Kanal (Online &amp; Kios)</option>
-              <option value="online">Pesanan Online Saja</option>
-              <option value="kios_pos">Transaksi Kasir Kios Saja</option>
+              <option value="all">Semua Kanal</option>
+              <option value="online">Pesanan Online</option>
+              <option value="kios_pos">Kasir Kios</option>
             </select>
           </div>
         </div>
@@ -355,7 +355,7 @@ function OrdersQueueContent() {
           role="status"
           className="rounded-[20px] border border-border bg-surface p-8 text-center text-sm text-ink-muted"
         >
-          Memuat antrean pesanan real-time dari Firestore...
+          Memuat daftar pesanan...
         </div>
       )}
 
@@ -364,7 +364,7 @@ function OrdersQueueContent() {
           role="alert"
           className="rounded-[20px] border border-danger/30 bg-red-50 p-6 text-sm text-danger"
         >
-          <p className="font-semibold">Gagal memuat antrean pesanan</p>
+          <p className="font-semibold">Gagal memuat daftar pesanan</p>
           <p className="mt-1">{loadError}</p>
         </div>
       )}
@@ -375,11 +375,11 @@ function OrdersQueueContent() {
             <PackageOpen className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="mt-4 font-display text-xl font-bold text-ink">
-            Tidak Ada Pesanan pada Filter Ini
+            Belum Ada Pesanan
           </h2>
           <p className="mt-1.5 text-sm text-ink-muted">
-            Pesanan online baru dan transaksi kasir kios akan muncul otomatis di
-            halaman ini secara real-time.
+            Pesanan online maupun transaksi kasir akan tampil secara otomatis di
+            halaman ini.
           </p>
         </div>
       )}

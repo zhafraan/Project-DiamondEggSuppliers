@@ -176,7 +176,7 @@ export function OrderCourierCard({
             <div className="rounded-[14px] border border-border bg-surface-subtle/35 p-3.5 text-xs">
               <p className="flex items-center gap-1.5 font-semibold text-primary">
                 <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Alamat Pengantaran Kurir</span>
+                <span>Alamat Pengantaran</span>
               </p>
               <p className="mt-1 text-sm font-medium text-ink">
                 {order.deliveryAddress.address}
@@ -196,7 +196,7 @@ export function OrderCourierCard({
 
           {order.voidReason && (
             <p className="rounded-[10px] border border-danger/25 bg-red-50 px-3 py-2 text-xs font-medium text-danger">
-              Alasan Void: {order.voidReason}
+              Alasan pembatalan: {order.voidReason}
             </p>
           )}
         </div>
@@ -276,7 +276,7 @@ export function OrderCourierCard({
             <span>
               {isBusy
                 ? "Menyimpan..."
-                : `Selesai & Terima COD (${formatRupiah(order.totalAmount)})`}
+                : `Selesai dan Terima COD (${formatRupiah(order.totalAmount)})`}
             </span>
           </button>
         )}
@@ -290,7 +290,7 @@ export function OrderCourierCard({
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover disabled:opacity-50"
           >
             <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            <span>{isBusy ? "Memproses..." : "Tandai Lunas (Bukti Valid)"}</span>
+            <span>{isBusy ? "Memproses..." : "Tandai Lunas"}</span>
           </button>
         )}
 
@@ -358,7 +358,7 @@ export function OrderCourierCard({
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-3.5 text-xs font-semibold text-ink hover:bg-surface-subtle disabled:opacity-50"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Ubah Ongkir</span>
+            <span>Ubah Ongkos Kirim</span>
           </button>
         )}
 
@@ -368,7 +368,7 @@ export function OrderCourierCard({
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-border bg-canvas px-3.5 text-xs font-semibold text-ink hover:bg-surface-subtle"
           >
             <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span>Nota &amp; PDF</span>
+            <span>Lihat Nota</span>
           </Link>
         )}
 
@@ -380,7 +380,7 @@ export function OrderCourierCard({
             className="ml-auto inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[8px] border border-danger/35 bg-surface px-3.5 text-xs font-semibold text-danger hover:bg-red-50 disabled:opacity-50"
           >
             <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Void / Batalkan</span>
+            <span>Batalkan Transaksi</span>
           </button>
         )}
       </div>

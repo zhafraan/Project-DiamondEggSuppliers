@@ -45,7 +45,7 @@ export function KaryawanShiftReport() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-          Ringkasan Shift Harian
+          Ringkasan Penjualan Harian
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
           Rekap omzet dan berat telur terjual untuk tanggal{" "}
@@ -59,9 +59,9 @@ export function KaryawanShiftReport() {
       <div className="flex items-start gap-3 rounded-[16px] border border-border bg-surface-subtle/60 p-4 text-xs text-ink">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
         <p className="leading-relaxed">
-          Sesuai kontrol akses Karyawan, halaman ini hanya menampilkan omzet
-          dan berat terjual hari ini. Rincian HPP, laba kotor, kerugian susut,
-          export CSV, dan log sensitif hanya dapat diakses oleh Owner dan Admin.
+          Halaman ini menampilkan rekap omzet dan berat telur terjual hari ini.
+          Rincian harga pokok, laba, unduh CSV, dan riwayat aktivitas tersedia
+          khusus untuk Owner dan Admin.
         </p>
       </div>
 
@@ -70,7 +70,7 @@ export function KaryawanShiftReport() {
           role="status"
           className="rounded-[20px] border border-border bg-surface p-10 text-center text-sm text-ink-muted"
         >
-          Memuat transaksi shift hari ini...
+          Memuat transaksi hari ini...
         </div>
       )}
 

@@ -61,8 +61,15 @@ type OnlineDeliveryMethod = "pickup" | "delivery";
 
 function OnlineCheckoutInner() {
   const searchParams = useSearchParams();
-  const { firebaseUser, profile, loading: authLoading, isConfigured } =
-    useAuth();
+  const {
+    firebaseUser,
+    profile,
+    loading: authLoading,
+    isConfigured,
+    isDemoMode,
+  } = useAuth();
+  const canUseBackend = isConfigured || isDemoMode;
+  const isAuthenticated = Boolean(profile && (firebaseUser || isDemoMode));
 
   const initialUnit: UnitType =
     searchParams.get("unit") === "crate" ? "crate" : "kg";
@@ -74,7 +81,7 @@ function OnlineCheckoutInner() {
   const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(
     null,
   );
-  const [loadingProduct, setLoadingProduct] = useState(isConfigured);
+  const [loadingProduct, setLoadingProduct] = useState(canUseBackend);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [unitType, setUnitType] = useState<UnitType>(initialUnit);
@@ -97,7 +104,7 @@ function OnlineCheckoutInner() {
     useState<CreateOnlineOrderResult | null>(null);
 
   useEffect(() => {
-    if (!isConfigured) {
+    if (!canUseBackend) {
       return;
     }
 
@@ -126,7 +133,7 @@ function OnlineCheckoutInner() {
       unsubProduct();
       unsubSettings();
     };
-  }, [isConfigured]);
+  }, [canUseBackend]);
 
   const crateWeightKg = product?.crateWeightKg ?? CRATE_WEIGHT_KG;
   const canBuyCrate = Boolean(product && product.stockInKg >= crateWeightKg);
@@ -241,26 +248,31 @@ function OnlineCheckoutInner() {
 
   const canSubmit = Boolean(pricing && eligibility.ok && !submitting);
 
-  if (!isConfigured) {
+  if (!canUseBackend) {
     return (
       <div className="mx-auto max-w-lg py-10">
         <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8">
           <h1 className="font-display text-2xl font-bold text-ink">
-            Firebase Belum Dikonfigurasi
+            Masuk untuk Melanjutkan Pemesanan
           </h1>
           <p className="mt-2 text-sm text-ink-muted">
-            Lengkapi variabel{" "}
-            <code className="font-mono text-xs text-primary">
-              NEXT_PUBLIC_FIREBASE_*
-            </code>{" "}
-            di file .env untuk mengaktifkan pemesanan online.
+            Silakan masuk terlebih dahulu melalui halaman Masuk untuk
+            melanjutkan pemesanan telur.
           </p>
-          <Link
-            href="/"
-            className="mt-6 inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
-          >
-            Kembali ke Etalase
-          </Link>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+            >
+              Masuk
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+            >
+              Kembali ke Beranda
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -274,13 +286,13 @@ function OnlineCheckoutInner() {
       >
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
         <p className="mt-4 text-sm font-medium text-ink">
-          Memeriksa akun pembeli Anda...
+          Memeriksa akun Anda...
         </p>
       </div>
     );
   }
 
-  if (!firebaseUser || !profile) {
+  if (!isAuthenticated || !profile) {
     return (
       <div className="mx-auto max-w-lg py-10">
         <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8">
@@ -288,26 +300,24 @@ function OnlineCheckoutInner() {
             <LogIn className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-            Masuk dengan Google untuk Checkout
+            Masuk untuk Memesan
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            Checkout di aplikasi memerlukan akun Google serta Nama dan No.
-            WhatsApp agar nota digital dan status pengantaran tersimpan rapi.
-            Jika enggan login, gunakan tombol Pesan Cepat via WA di halaman
-            etalase.
+            Masuk terlebih dahulu agar status pengantaran dan nota digital Anda
+            tersimpan rapi.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/login"
               className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
             >
-              Masuk Pembeli (Google)
+              Masuk
             </Link>
             <Link
-              href="/#pesan-cepat"
+              href="/"
               className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
             >
-              Pesan Cepat via WA
+              Kembali ke Beranda
             </Link>
           </div>
         </div>
@@ -323,11 +333,11 @@ function OnlineCheckoutInner() {
             <Lock className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-            Akun Sedang Nonaktif
+            Akun Nonaktif
           </h1>
           <p className="mt-2 text-sm text-ink-muted">
-            Akun Anda saat ini tidak aktif untuk membuat pesanan. Hubungi admin
-            toko untuk bantuan.
+            Akun Anda sedang tidak aktif. Silakan hubungi pengelola toko untuk
+            bantuan.
           </p>
         </div>
       </div>
@@ -339,19 +349,17 @@ function OnlineCheckoutInner() {
       <div className="mx-auto max-w-lg py-10">
         <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8">
           <h1 className="font-display text-2xl font-bold text-ink">
-            Gunakan Menu Kasir Kios untuk Akun Karyawan
+            Gunakan Menu Kasir Kios
           </h1>
           <p className="mt-2 text-sm text-ink-muted">
-            Sesuai kontrol internal toko, akun Karyawan mencatat transaksi
-            penjualan melalui Menu Kasir Kios (POS), bukan formulir checkout
-            pembeli.
+            Akun Karyawan mencatat transaksi penjualan melalui menu Kasir Kios.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/dashboard/kasir"
               className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
             >
-              Buka Menu Kasir Kios
+              Buka Kasir Kios
             </Link>
             <Link
               href="/dashboard/pesanan"
@@ -370,17 +378,17 @@ function OnlineCheckoutInner() {
       <div className="mx-auto max-w-lg py-10">
         <div className="rounded-[24px] border border-border bg-surface p-6 sm:p-8">
           <h1 className="font-display text-2xl font-bold text-ink">
-            Lengkapi Nama &amp; Nomor WhatsApp Terlebih Dahulu
+            Lengkapi Nama dan Nomor WhatsApp
           </h1>
           <p className="mt-2 text-sm text-ink-muted">
-            Nomor WhatsApp Indonesia wajib diisi sebelum membuat pesanan online
-            agar kurir dan kasir dapat menghubungi Anda serta mengirim nota.
+            Nomor WhatsApp diperlukan sebelum membuat pesanan agar kami dapat
+            mengirimkan nota digital dan konfirmasi pengantaran.
           </p>
           <Link
             href="/login"
             className="mt-6 inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
           >
-            Lengkapi Profil Sekarang
+            Lengkapi Profil
           </Link>
         </div>
       </div>
@@ -399,7 +407,7 @@ function OnlineCheckoutInner() {
             </div>
             <div>
               <p className="text-xs font-semibold text-primary">
-                Pesanan Berhasil Dibuat &amp; Stok Diamankan
+                Pesanan Berhasil Dibuat
               </p>
               <h1 className="mt-0.5 font-display text-2xl font-bold text-ink">
                 Terima Kasih, {order.customerName}
@@ -412,7 +420,7 @@ function OnlineCheckoutInner() {
 
           <dl className="mt-6 divide-y divide-border rounded-[16px] bg-canvas px-4 text-sm">
             <div className="flex items-center justify-between gap-2 py-3">
-              <dt className="text-ink-muted">Jumlah &amp; Berat</dt>
+              <dt className="text-ink-muted">Jumlah dan Berat</dt>
               <dd className="font-semibold text-ink tabular-nums">
                 {order.items[0]?.unitType === "crate"
                   ? `${order.items[0].qty} peti (${formatKgNumber(order.totalWeightKg)} kg)`
@@ -432,7 +440,7 @@ function OnlineCheckoutInner() {
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2 py-3">
-              <dt className="font-semibold text-ink">Total Bayar</dt>
+              <dt className="font-semibold text-ink">Total Pembayaran</dt>
               <dd className="font-display text-xl font-bold text-primary tabular-nums">
                 {formatRupiah(order.totalAmount)}
               </dd>
@@ -451,11 +459,11 @@ function OnlineCheckoutInner() {
 
           {order.paymentMethod === "cod" && (
             <div className="mt-5 rounded-[16px] bg-surface-subtle p-4 text-sm text-primary">
-              <p className="font-semibold">Pembayaran COD (Bayar di Tempat)</p>
+              <p className="font-semibold">Pembayaran di Tempat (COD)</p>
               <p className="mt-1 text-xs leading-relaxed text-ink">
                 Siapkan uang tunai sebesar{" "}
                 <strong>{formatRupiah(order.totalAmount)}</strong> saat
-                pengambilan di kios atau saat kurir tiba di alamat Anda.
+                pengambilan di kios atau ketika kurir tiba di alamat Anda.
               </p>
             </div>
           )}
@@ -466,7 +474,7 @@ function OnlineCheckoutInner() {
               className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>Lihat Nota Digital &amp; PDF</span>
+              <span>Lihat Nota Digital</span>
             </Link>
             <Link
               href="/riwayat"
@@ -485,11 +493,11 @@ function OnlineCheckoutInner() {
     <div className="space-y-6 pb-32 md:pb-0">
       <div>
         <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-          Checkout Pemesanan Online
+          Pemesanan Telur
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Stok langsung terpotong secara atomik saat pesanan dikonfirmasi. Bebas
-          biaya potongan payment gateway.
+          Pilih jumlah, metode pengambilan, dan metode pembayaran yang Anda
+          inginkan.
         </p>
       </div>
 
@@ -498,7 +506,7 @@ function OnlineCheckoutInner() {
           role="status"
           className="rounded-[20px] border border-border bg-surface p-8 text-center text-sm text-ink-muted"
         >
-          Memuat ketersediaan stok dan tarif ongkir...
+          Memuat ketersediaan stok dan harga...
         </div>
       )}
 
@@ -655,7 +663,7 @@ function OnlineCheckoutInner() {
                   }`}
                 >
                   <Store className="h-4 w-4" aria-hidden="true" />
-                  <span>Ambil di Kios (Rp 0)</span>
+                  <span>Ambil di Kios</span>
                 </button>
 
                 <button
@@ -725,7 +733,7 @@ function OnlineCheckoutInner() {
                         htmlFor="delivery-phone"
                         className="block text-xs font-semibold text-ink"
                       >
-                        No. HP Penerima
+                        Nomor HP Penerima
                       </label>
                       <input
                         id="delivery-phone"
@@ -753,7 +761,7 @@ function OnlineCheckoutInner() {
                       type="text"
                       value={notes}
                       onChange={(event) => setNotes(event.target.value)}
-                      placeholder="Contoh: Kirim pagi sebelum jam 10"
+                      placeholder="Contoh: Kirim pagi sebelum pukul 10.00"
                       className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted/70"
                     />
                   </div>
@@ -764,7 +772,7 @@ function OnlineCheckoutInner() {
             {/* 3. Metode Pembayaran */}
             <section className="rounded-[20px] border border-border bg-surface p-5 sm:p-6">
               <h2 className="font-display text-lg font-bold text-ink">
-                3. Metode Pembayaran (Rp 0 Potongan)
+                3. Metode Pembayaran
               </h2>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -779,13 +787,13 @@ function OnlineCheckoutInner() {
                     {
                       id: "transfer",
                       label: "Transfer Bank",
-                      desc: "Salin rek & kirim bukti WA",
+                      desc: "Transfer dan kirim bukti melalui WhatsApp",
                       icon: Building2,
                     },
                     {
                       id: "qris_store",
                       label: "QRIS Toko",
-                      desc: "Scan QRIS & kirim bukti WA",
+                      desc: "Pindai QRIS dan kirim bukti melalui WhatsApp",
                       icon: QrCode,
                     },
                   ] as const
@@ -859,7 +867,7 @@ function OnlineCheckoutInner() {
                           (storeSettings?.freeDeliveryMinKg ?? 0) > 0 &&
                           (pricing?.weightKg ?? 0) >=
                             (storeSettings?.freeDeliveryMinKg ?? 0)
-                        ? "Gratis Ongkir"
+                        ? "Gratis"
                         : formatRupiah(deliveryFee)}
                   </dd>
                 </div>
@@ -892,9 +900,7 @@ function OnlineCheckoutInner() {
                 disabled={!canSubmit}
                 className="mt-5 hidden min-h-[52px] w-full items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover disabled:opacity-50 md:inline-flex"
               >
-                {submitting
-                  ? "Memproses Pesanan..."
-                  : "Buat Pesanan Sekarang"}
+                {submitting ? "Memproses Pesanan..." : "Konfirmasi Pesanan"}
               </button>
             </div>
           </div>
@@ -923,7 +929,7 @@ function OnlineCheckoutInner() {
                 disabled={!canSubmit}
                 className="inline-flex min-h-[48px] items-center justify-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover disabled:opacity-50"
               >
-                {submitting ? "Memproses..." : "Buat Pesanan"}
+                {submitting ? "Memproses..." : "Konfirmasi Pesanan"}
               </button>
             </div>
           </div>
@@ -936,22 +942,24 @@ function OnlineCheckoutInner() {
 export default function OnlineCheckoutPage() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas pb-20 text-ink md:pb-12">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="flex min-h-[44px] items-center gap-3">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface shadow-[0_2px_12px_rgba(0,64,36,0.06)]">
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5">
+          <Link href="/" className="flex min-h-[44px] min-w-0 items-center gap-2.5 sm:gap-3">
             <Image
               src="/images/diamond-egg-mark.jpg"
               alt="Logo Diamond Egg Suppliers"
               width={40}
               height={40}
               priority
-              className="h-10 w-10 rounded-[8px] object-cover"
+              className="h-9 w-9 shrink-0 rounded-[8px] object-cover sm:h-10 sm:w-10"
             />
-            <div>
-              <p className="font-display text-base font-bold leading-tight text-primary">
+            <div className="min-w-0">
+              <p className="truncate font-display text-[15px] font-bold leading-tight text-primary sm:text-base">
                 Diamond Egg Suppliers
               </p>
-              <p className="text-xs text-ink-muted">Pemesanan Online</p>
+              <p className="truncate text-[11px] text-ink-muted sm:text-xs">
+                Pemesanan
+              </p>
             </div>
           </Link>
 

@@ -11,7 +11,7 @@ type FilterGroup = "ALL" | "IN" | "DAMAGED" | "SALE" | "ADJUSTMENT";
 const FILTER_OPTIONS: { id: FilterGroup; label: string }[] = [
   { id: "ALL", label: "Semua" },
   { id: "IN", label: "Stok Masuk" },
-  { id: "DAMAGED", label: "Pecah/Susut" },
+  { id: "DAMAGED", label: "Telur Susut" },
   { id: "SALE", label: "Penjualan" },
   { id: "ADJUSTMENT", label: "Penyesuaian" },
 ];
@@ -28,17 +28,17 @@ function getLogTypeMeta(type: StockLogType): {
       };
     case "DAMAGED":
       return {
-        label: "Pecah / Susut",
+        label: "Telur Susut",
         badgeClass: "bg-red-50 text-danger",
       };
     case "OUT_SALE_KIOS":
       return {
-        label: "Jual Kios",
+        label: "Penjualan Kios",
         badgeClass: "bg-canvas text-ink",
       };
     case "OUT_SALE_ONLINE":
       return {
-        label: "Jual Online",
+        label: "Penjualan Online",
         badgeClass: "bg-canvas text-ink",
       };
     case "ADJUSTMENT":
@@ -85,8 +85,7 @@ export function StockLogHistory({
             Riwayat Mutasi Stok
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Catatan permanen (append-only) seluruh stok masuk, susut, penjualan,
-            dan opname.
+            Catatan seluruh stok masuk, susut, penjualan, dan penyesuaian stok.
           </p>
         </div>
 
@@ -187,7 +186,7 @@ export function StockLogHistory({
 
                   <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted tabular-nums">
                     <span>
-                      Stok: {formatKgNumber(entry.stockBeforeKg)} ke{" "}
+                      Stok: {formatKgNumber(entry.stockBeforeKg)} menjadi{" "}
                       <strong className="text-ink">
                         {formatKgNumber(entry.stockAfterKg)} kg
                       </strong>
@@ -198,7 +197,7 @@ export function StockLogHistory({
                     {entry.type === "DAMAGED" &&
                       entry.lossAmount !== undefined && (
                         <span className="font-semibold text-danger">
-                          Rugi: {formatRupiah(entry.lossAmount)}
+                          Kerugian: {formatRupiah(entry.lossAmount)}
                         </span>
                       )}
                   </div>
@@ -217,12 +216,12 @@ export function StockLogHistory({
               <thead>
                 <tr className="border-b border-border text-xs font-semibold text-ink-muted">
                   <th className="py-3 pr-4">Waktu (WIB)</th>
-                  <th className="py-3 pr-4">Tipe</th>
+                  <th className="py-3 pr-4">Jenis</th>
                   <th className="py-3 pr-4 text-right">Perubahan</th>
                   <th className="py-3 pr-4 text-right">Stok Akhir</th>
-                  <th className="py-3 pr-4 text-right">HPP / Kerugian</th>
+                  <th className="py-3 pr-4 text-right">Modal / Kerugian</th>
                   <th className="py-3 pr-4">Catatan</th>
-                  <th className="py-3">Staff</th>
+                  <th className="py-3">Petugas</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

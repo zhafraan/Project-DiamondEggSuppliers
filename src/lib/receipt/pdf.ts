@@ -83,13 +83,13 @@ export function buildReceiptPdf(
   let leftY = y + Math.max(1, customerLines.length) * 4.8 + 0.7;
 
   pdf.text(
-    `No. HP: ${receipt.customerPhone ? `+${receipt.customerPhone}` : "-"}`,
+    `Nomor HP: ${receipt.customerPhone ? `+${receipt.customerPhone}` : "-"}`,
     left,
     leftY,
     { maxWidth: 88 },
   );
   leftY += 5.5;
-  pdf.text(`Diterbitkan oleh: ${receipt.issuedBy || "Staff"}`, left, leftY, {
+  pdf.text(`Diterbitkan oleh: ${receipt.issuedBy || "Petugas"}`, left, leftY, {
     maxWidth: 88,
   });
 
@@ -188,7 +188,7 @@ export function buildReceiptPdf(
   pdf.setFont("helvetica", "bold");
   pdf.setFontSize(12);
   pdf.setTextColor(1, 91, 52);
-  pdf.text("TOTAL BAYAR", 125, y);
+  pdf.text("Total Pembayaran", 125, y);
   pdf.text(formatRupiah(receipt.totalAmount), right - 3, y, { align: "right" });
 
   if (receipt.paymentStatus === "voided") {
@@ -199,7 +199,7 @@ export function buildReceiptPdf(
     pdf.setFontSize(10);
     pdf.setTextColor(185, 28, 28);
     pdf.text(
-      "STATUS NOTA: DIBATALKAN / VOID (STOK TELAH DIKEMBALIKAN)",
+      "Status Nota: Dibatalkan (stok telah dikembalikan)",
       left + 4,
       y + 6.5,
     );
@@ -213,7 +213,7 @@ export function buildReceiptPdf(
   pdf.setFontSize(8.5);
   pdf.setTextColor(75, 94, 84);
   pdf.text(
-    `Terima kasih telah berbelanja di ${storeName}. Konversi baku: 1 peti = 10 kg.`,
+    `Terima kasih telah berbelanja di ${storeName}. Standar grosir: 1 peti = 10 kg.`,
     left,
     278,
   );

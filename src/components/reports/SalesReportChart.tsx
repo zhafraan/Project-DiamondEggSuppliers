@@ -59,7 +59,7 @@ export function SalesReportChart({ rows }: SalesReportChartProps) {
     >
       <div className="mb-4">
         <h2 className="font-display text-lg font-bold text-ink">
-          Tren Omzet, Laba Bersih &amp; Susut Harian
+          Tren Omzet, Laba Bersih, dan Susut Harian
         </h2>
         <p className="mt-0.5 text-xs text-ink-muted">
           Perbandingan omzet total, laba bersih setelah susut, dan kerugian

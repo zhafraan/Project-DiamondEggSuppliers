@@ -53,7 +53,7 @@ export function AdjustDeliveryFeeModal({
       return;
     }
     if (reason.trim().length < 3) {
-      setLocalError("Alasan perubahan ongkir wajib diisi minimal 3 karakter.");
+      setLocalError("Alasan perubahan ongkos kirim wajib diisi minimal 3 karakter.");
       return;
     }
     await onConfirm(order.id, parsedFee, reason.trim());
@@ -77,7 +77,7 @@ export function AdjustDeliveryFeeModal({
                 id="adjust-fee-title"
                 className="font-display text-lg font-bold text-ink"
               >
-                Sesuaikan Ongkir Manual
+                Ubah Ongkos Kirim
               </h2>
               <p className="font-mono text-xs text-ink-muted">
                 {order.orderNumber}
@@ -105,7 +105,7 @@ export function AdjustDeliveryFeeModal({
               </span>
             </div>
             <div className="mt-1 flex justify-between">
-              <span className="text-ink-muted">Ongkir Sebelumnya</span>
+              <span className="text-ink-muted">Ongkos Kirim Sebelumnya</span>
               <span className="font-semibold text-ink tabular-nums">
                 {formatRupiah(order.deliveryFee)}
               </span>
@@ -141,7 +141,7 @@ export function AdjustDeliveryFeeModal({
               htmlFor="manual-delivery-reason"
               className="block text-xs font-semibold text-ink"
             >
-              Alasan Perubahan (Tercatat ke Audit Log)
+              Alasan Perubahan
             </label>
             <input
               id="manual-delivery-reason"
@@ -149,7 +149,7 @@ export function AdjustDeliveryFeeModal({
               required
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="Contoh: Jarak pengantaran luar zona flat"
+              placeholder="Contoh: Jarak pengantaran di luar wilayah standar"
               className="mt-1.5 min-h-[44px] w-full rounded-[8px] border border-border bg-surface px-3.5 text-sm text-ink placeholder:text-ink-muted/70"
             />
           </div>
@@ -169,7 +169,7 @@ export function AdjustDeliveryFeeModal({
               disabled={busy}
               className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
             >
-              {busy ? "Menyimpan..." : "Simpan Ongkir Baru"}
+              {busy ? "Menyimpan..." : "Simpan Ongkos Kirim"}
             </button>
             <button
               type="button"
@@ -222,7 +222,7 @@ export function VoidOrderModal({
     if (!order) return;
     setLocalError(null);
     if (reason.trim().length < 5) {
-      setLocalError("Alasan Void/pembatalan wajib diisi minimal 5 karakter.");
+      setLocalError("Alasan pembatalan wajib diisi minimal 5 karakter.");
       return;
     }
     await onConfirm(order.id, reason.trim());
@@ -246,7 +246,7 @@ export function VoidOrderModal({
                 id="void-order-title"
                 className="font-display text-lg font-bold text-ink"
               >
-                Void / Batalkan Transaksi
+                Batalkan Transaksi
               </h2>
               <p className="font-mono text-xs text-ink-muted">
                 {order.orderNumber}
@@ -268,12 +268,12 @@ export function VoidOrderModal({
         <div className="mt-4 flex items-start gap-2.5 rounded-[12px] bg-warning-wash p-3.5 text-xs text-warning">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p>
-            Aksi ini mengembalikan stok sebesar{" "}
-            <strong>{order.totalWeightKg} kg</strong> ke gudang secara atomik
+            Pembatalan ini akan mengembalikan stok sebesar{" "}
+            <strong>{order.totalWeightKg} kg</strong> ke persediaan
             {order.paymentStatus === "paid"
-              ? `, mengoreksi rekap penjualan sebesar ${formatRupiah(order.totalAmount)},`
+              ? ` serta mengoreksi laporan penjualan sebesar ${formatRupiah(order.totalAmount)}`
               : ""}
-            {" "}dan mencatat jejak permanen ke Audit Log.
+            .
           </p>
         </div>
 
@@ -283,7 +283,7 @@ export function VoidOrderModal({
               htmlFor="void-order-reason"
               className="block text-xs font-semibold text-ink"
             >
-              Alasan Wajib Void / Pembatalan
+              Alasan Pembatalan
             </label>
             <textarea
               id="void-order-reason"
@@ -311,7 +311,7 @@ export function VoidOrderModal({
               disabled={busy}
               className="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-[8px] bg-danger px-4 text-sm font-semibold text-white hover:bg-danger/90 disabled:opacity-50"
             >
-              {busy ? "Memproses Void..." : "Konfirmasi Void Transaksi"}
+              {busy ? "Membatalkan..." : "Konfirmasi Pembatalan"}
             </button>
             <button
               type="button"

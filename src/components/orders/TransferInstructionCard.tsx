@@ -83,12 +83,12 @@ export function TransferInstructionCard({
               : "Transfer Bank"}
           </h3>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Total yang dibayarkan:{" "}
+            Total pembayaran:{" "}
             <span className="font-display text-sm font-bold text-primary tabular-nums">
               {formatRupiah(order.totalAmount)}
-            </span>{" "}
-            (tanpa biaya tambahan). Kirim bukti pembayaran melalui WhatsApp agar
-            staff segera menandai lunas.
+            </span>
+            . Kirimkan bukti pembayaran melalui WhatsApp agar pesanan segera
+            dikonfirmasi.
           </p>
         </div>
       </div>
@@ -118,16 +118,15 @@ export function TransferInstructionCard({
                 ) : (
                   <>
                     <Copy className="h-4 w-4" aria-hidden="true" />
-                    <span>Salin No. Rek</span>
+                    <span>Salin Nomor Rekening</span>
                   </>
                 )}
               </button>
             </div>
           ) : (
             <p className="text-xs leading-relaxed text-warning">
-              Nomor rekening toko belum dilengkapi di pengaturan{" "}
-              <code className="font-mono">settings/store_config</code>. Silakan
-              konfirmasi nomor rekening langsung melalui WhatsApp toko.
+              Nomor rekening toko belum diatur. Silakan hubungi toko melalui
+              WhatsApp untuk konfirmasi rekening pembayaran.
             </p>
           )}
         </div>
@@ -147,7 +146,7 @@ export function TransferInstructionCard({
                 className="h-56 w-56 rounded-[12px] border border-border bg-white p-2 object-contain"
               />
               <p className="text-xs text-ink-muted">
-                Scan QRIS toko di atas sebesar{" "}
+                Pindai QRIS toko di atas sebesar{" "}
                 <strong className="text-ink">
                   {formatRupiah(order.totalAmount)}
                 </strong>
@@ -157,15 +156,8 @@ export function TransferInstructionCard({
           ) : (
             <p className="text-xs leading-relaxed text-warning">
               {qrisUrl
-                ? "Gambar QRIS toko gagal dimuat dari tautan pengaturan. Gunakan transfer bank di bawah atau minta QRIS melalui tombol WhatsApp."
-                : "Gambar QRIS toko belum ditambahkan di "}
-              {!qrisUrl && (
-                <>
-                  <code className="font-mono">settings/store_config</code>.
-                  Silakan minta QRIS atau rekening melalui tombol WhatsApp di
-                  bawah.
-                </>
-              )}
+                ? "Gambar QRIS toko belum dapat dimuat. Gunakan transfer bank di bawah atau hubungi toko melalui WhatsApp."
+                : "Gambar QRIS toko belum tersedia. Silakan gunakan transfer bank di bawah atau hubungi toko melalui WhatsApp."}
             </p>
           )}
 
@@ -190,7 +182,7 @@ export function TransferInstructionCard({
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Salin No. Rek</span>
+                    <span>Salin Nomor Rekening</span>
                   </>
                 )}
               </button>
@@ -208,13 +200,11 @@ export function TransferInstructionCard({
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-accent px-5 text-sm font-semibold text-deep-dark shadow-[var(--shadow-control)] transition-colors hover:bg-accent/90"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Kirim Bukti via WA</span>
+            <span>Kirim Bukti Pembayaran</span>
           </a>
         ) : (
           <p className="text-xs text-ink-muted">
-            Nomor WhatsApp toko belum diisi pada{" "}
-            <code className="font-mono">settings/store_config</code> untuk
-            tautan kirim bukti otomatis.
+            Nomor WhatsApp toko belum diatur untuk pengiriman bukti pembayaran.
           </p>
         )}
       </div>

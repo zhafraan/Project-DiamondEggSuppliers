@@ -51,7 +51,8 @@ function getNotifVisual(type: NotificationItem["type"]) {
 
 export function NotificationBell() {
   const router = useRouter();
-  const { profile, isConfigured } = useAuth();
+  const { profile, isConfigured, isDemoMode } = useAuth();
+  const canReadNotifications = isConfigured || isDemoMode;
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +75,7 @@ export function NotificationBell() {
   }, [soundEnabled]);
 
   useEffect(() => {
-    if (!isConfigured || !profile || !profile.isActive) {
+    if (!canReadNotifications || !profile || !profile.isActive) {
       return;
     }
 
@@ -113,7 +114,7 @@ export function NotificationBell() {
     );
 
     return () => unsubscribe();
-  }, [isConfigured, profile]);
+  }, [canReadNotifications, profile]);
 
   useEffect(() => {
     if (!open) {
@@ -149,7 +150,7 @@ export function NotificationBell() {
   );
   const unreadCount = unreadItems.length;
 
-  if (!isConfigured || !profile || !profile.isActive) {
+  if (!canReadNotifications || !profile || !profile.isActive) {
     return null;
   }
 
@@ -221,18 +222,18 @@ export function NotificationBell() {
       {open && (
         <div
           role="dialog"
-          aria-label="Panel notifikasi real-time"
+          aria-label="Panel notifikasi"
           className="fixed inset-x-3 top-16 z-50 rounded-[20px] border border-border bg-surface p-4 sm:absolute sm:inset-x-auto sm:top-[calc(100%+8px)] sm:right-0 sm:w-[380px]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
             <div>
               <h2 className="font-display text-base font-bold text-ink">
-                Notifikasi Real-Time
+                Notifikasi
               </h2>
               <p className="text-xs text-ink-muted">
                 {unreadCount > 0
-                  ? `${unreadCount} notifikasi belum dibaca`
-                  : "Semua notifikasi sudah dibaca"}
+                  ? `${unreadCount} belum dibaca`
+                  : "Semua notifikasi telah dibaca"}
               </p>
             </div>
             <button
@@ -261,7 +262,7 @@ export function NotificationBell() {
               ) : (
                 <VolumeX className="h-4 w-4 shrink-0" aria-hidden="true" />
               )}
-              <span>{soundEnabled ? "Suara Alert Aktif" : "Suara Bisu"}</span>
+              <span>{soundEnabled ? "Suara Aktif" : "Suara Nonaktif"}</span>
             </button>
 
             <button
@@ -281,7 +282,7 @@ export function NotificationBell() {
                 role="status"
                 className="py-8 text-center text-xs text-ink-muted"
               >
-                Memuat notifikasi dari Firestore...
+                Memuat notifikasi...
               </p>
             )}
 
@@ -300,8 +301,8 @@ export function NotificationBell() {
                   Belum ada notifikasi
                 </p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  Pesanan online baru, status pesanan, dan peringatan stok
-                  menipis akan muncul otomatis di sini.
+                  Pesanan baru, pembaruan status, dan informasi stok menipis
+                  akan tampil di sini.
                 </p>
               </div>
             )}

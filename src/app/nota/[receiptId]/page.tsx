@@ -38,11 +38,11 @@ import type { Receipt, StoreSettings } from "@/types/domain";
 function ReceiptDetailInner() {
   const params = useParams<{ receiptId: string }>();
   const searchParams = useSearchParams();
-  const { profile, loading: authLoading } = useAuth();
+  const { profile, loading: authLoading, isDemoMode } = useAuth();
 
   const receiptId = typeof params.receiptId === "string" ? params.receiptId : "";
   const tokenParam = searchParams.get("token")?.trim() ?? "";
-  const clientReady = isFirebaseClientConfigured();
+  const clientReady = isFirebaseClientConfigured() || isDemoMode;
 
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(
@@ -177,21 +177,25 @@ function ReceiptDetailInner() {
     return (
       <div className="mx-auto max-w-lg rounded-[24px] border border-border bg-surface p-6 sm:p-8">
         <h1 className="font-display text-2xl font-bold text-ink">
-          Firebase Client Belum Dikonfigurasi
+          Layanan Nota Belum Tersedia
         </h1>
         <p className="mt-2 text-sm text-ink-muted">
-          Lengkapi variabel{" "}
-          <code className="font-mono text-xs text-primary">
-            NEXT_PUBLIC_FIREBASE_*
-          </code>{" "}
-          di file .env untuk membaca nota digital dari Firestore.
+          Silakan masuk terlebih dahulu untuk melihat nota digital.
         </p>
-        <Link
-          href="/"
-          className="mt-5 inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
-        >
-          Kembali ke Beranda
-        </Link>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link
+            href="/login"
+            className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+          >
+            Masuk
+          </Link>
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
+          >
+            Kembali ke Beranda
+          </Link>
+        </div>
       </div>
     );
   }
@@ -204,7 +208,7 @@ function ReceiptDetailInner() {
       >
         <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
         <p className="mt-4 text-sm font-medium text-ink">
-          Memuat nota digital dari Firestore...
+          Memuat nota digital...
         </p>
       </div>
     );
@@ -259,25 +263,24 @@ function ReceiptDetailInner() {
           <Lock className="h-5 w-5" aria-hidden="true" />
         </div>
         <h1 className="mt-4 font-display text-2xl font-bold text-ink">
-          Token Akses Nota Diperlukan
+          Akses Nota Terbatas
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-          Nota digital ini dilindungi oleh token unik. Gunakan tautan lengkap
-          yang dikirim melalui WhatsApp toko, atau masuk menggunakan akun
-          pembeli/staff pemilik nota.
+          Nota digital ini hanya dapat dibuka melalui tautan resmi dari WhatsApp
+          toko, atau dengan masuk menggunakan akun pemilik nota.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/login"
             className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
           >
-            Masuk Pembeli
+            Masuk
           </Link>
           <Link
-            href="/staff/login"
+            href="/"
             className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
           >
-            Login Staff
+            Kembali ke Beranda
           </Link>
         </div>
       </div>
@@ -303,7 +306,7 @@ function ReceiptDetailInner() {
             className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Unduh Nota PDF</span>
+            <span>Unduh PDF</span>
           </button>
 
           <button
@@ -366,7 +369,7 @@ function ReceiptDetailInner() {
 
           <div className="text-left sm:text-right">
             <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-              Nota Digital Resmi
+              Nota Digital
             </p>
             <h1 className="mt-0.5 font-mono text-lg font-bold text-white">
               {receipt.receiptNumber}
@@ -388,7 +391,7 @@ function ReceiptDetailInner() {
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-ink-muted">No. WhatsApp</dt>
+                <dt className="text-xs text-ink-muted">Nomor WhatsApp</dt>
                 <dd className="font-mono text-xs font-medium text-ink">
                   {receipt.customerPhone ? `+${receipt.customerPhone}` : "-"}
                 </dd>
@@ -507,7 +510,7 @@ function ReceiptDetailInner() {
                 </dd>
               </div>
               <div className="flex items-baseline justify-between border-t-2 border-primary pt-2.5">
-                <dt className="font-semibold text-ink">Total Bayar</dt>
+                <dt className="font-semibold text-ink">Total Pembayaran</dt>
                 <dd className="font-display text-2xl font-bold text-primary tabular-nums">
                   {formatRupiah(receipt.totalAmount)}
                 </dd>
@@ -517,16 +520,16 @@ function ReceiptDetailInner() {
 
           {receipt.paymentStatus === "voided" && (
             <div className="mt-6 rounded-[12px] border border-danger/30 bg-red-50 p-4 text-xs font-semibold text-danger">
-              Nota ini telah dibatalkan (VOID) oleh pengelola toko dan stok telah
-              dikembalikan ke sistem.
+              Nota ini telah dibatalkan oleh pengelola toko dan stok telah
+              dikembalikan.
             </div>
           )}
 
           <footer className="mt-8 border-t border-border pt-4 text-xs text-ink-muted">
             <p>
               Terima kasih telah berbelanja di{" "}
-              {storeSettings?.storeName || "Diamond Egg Suppliers"}. Konversi
-              satuan grosir baku: 1 peti = 10 kg.
+              {storeSettings?.storeName || "Diamond Egg Suppliers"}. Standar
+              grosir: 1 peti = 10 kg.
             </p>
           </footer>
         </div>
@@ -534,7 +537,7 @@ function ReceiptDetailInner() {
 
       {/* Panel Kirim WhatsApp (Disembunyikan saat Cetak) */}
       <section
-        aria-label="Kirim nota via WhatsApp"
+        aria-label="Kirim nota melalui WhatsApp"
         className="rounded-[20px] border border-border bg-surface p-5 print:hidden sm:p-6"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -565,7 +568,7 @@ function ReceiptDetailInner() {
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-accent px-5 text-sm font-semibold text-deep-dark shadow-[var(--shadow-control)] transition-colors hover:bg-accent/90"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            <span>Kirim via WhatsApp</span>
+            <span>Kirim melalui WhatsApp</span>
           </button>
         </div>
 

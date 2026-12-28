@@ -67,7 +67,7 @@ function DashboardOverviewContent() {
       <section className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-            Ringkasan Operasional Toko
+            Ringkasan Operasional
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
             Masuk sebagai{" "}
@@ -84,7 +84,7 @@ function DashboardOverviewContent() {
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span>Buka Kasir Kios</span>
+            <span>Buka Kasir</span>
           </Link>
           <Link
             href="/dashboard/pesanan"
@@ -103,11 +103,11 @@ function DashboardOverviewContent() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium text-ink-dark-muted">
-              Produk Utama (Telur Ayam Negeri)
+              Telur Ayam Negeri
             </p>
             {loading ? (
               <p className="mt-2 text-sm text-ink-dark-muted">
-                Memuat stok real-time dari Firestore...
+                Memuat informasi stok...
               </p>
             ) : error ? (
               <p role="alert" className="mt-2 text-sm text-warning-wash">
@@ -115,8 +115,7 @@ function DashboardOverviewContent() {
               </p>
             ) : !product ? (
               <p className="mt-2 text-sm text-ink-dark-muted">
-                Dokumen products/telur-ayam-negeri belum ditemukan. Buat data
-                awal di Firebase Console sesuai SETUP_FIREBASE.md.
+                Data produk utama belum tersedia.
               </p>
             ) : (
               <p className="mt-1.5 font-display text-[28px] font-bold leading-tight text-white tabular-nums sm:text-[36px]">
@@ -171,7 +170,7 @@ function DashboardOverviewContent() {
             </div>
             <div>
               <dt className="text-xs text-ink-dark-muted">
-                Modal Terakhir (HPP/kg)
+                Harga Modal Terakhir (per kg)
               </dt>
               <dd className="mt-1 font-display text-xl font-bold text-surface-subtle tabular-nums">
                 {formatRupiah(product.latestCostPerKg)}
@@ -184,7 +183,7 @@ function DashboardOverviewContent() {
         )}
       </section>
 
-      <section aria-label="Akses cepat modul aktif" className="grid gap-4 md:grid-cols-2">
+      <section aria-label="Akses cepat modul" className="grid gap-4 md:grid-cols-2">
         <Link
           href="/dashboard/kasir"
           className="group flex flex-col justify-between rounded-[20px] border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-surface-subtle/35"
@@ -194,15 +193,15 @@ function DashboardOverviewContent() {
               <ShoppingBag className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 font-display text-xl font-bold text-ink">
-              Menu Kasir Kios (POS 1-Tap)
+              Kasir Kios
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-              Catat penjualan eceran kg atau grosir peti dengan preset cepat,
-              kalkulator kembalian tunai, dan terbitkan nota PDF atau WhatsApp.
+              Catat penjualan eceran maupun grosir, hitung kembalian tunai, dan
+              terbitkan nota digital.
             </p>
           </div>
           <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-            <span>Buka Kasir Kios</span>
+            <span>Buka Kasir</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </Link>
@@ -216,16 +215,15 @@ function DashboardOverviewContent() {
               <ClipboardList className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 font-display text-xl font-bold text-ink">
-              Antrean Pesanan &amp; Kartu Kurir
+              Antrean Pesanan
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-              Kelola pesanan online, buka Google Maps, hubungi pembeli 1-tap,
-              terima COD di lapangan, ubah ongkir manual, dan Void khusus Admin
-              atau Owner.
+              Kelola pesanan masuk, lihat alamat pengantaran, hubungi pembeli,
+              dan perbarui status pembayaran.
             </p>
           </div>
           <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-            <span>Buka Antrean Pesanan</span>
+            <span>Lihat Pesanan</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </Link>
@@ -239,18 +237,18 @@ function DashboardOverviewContent() {
               <Boxes className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 font-display text-xl font-bold text-ink">
-              Manajemen Stok Real-Time
+              Manajemen Stok
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-              Catat stok masuk (kg/peti) beserta harga modal terakhir, catat
-              telur pecah atau susut, dan pantau seluruh mutasi stok.
+              Catat stok masuk beserta harga modal, laporkan telur susut, dan
+              pantau riwayat mutasi stok.
               {canSeePriceControls
-                ? " Termasuk ubah harga jual dan stok opname."
-                : " Harga jual terkunci untuk Owner dan Admin."}
+                ? " Termasuk pengaturan harga jual dan stok opname."
+                : ""}
             </p>
           </div>
           <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-            <span>Buka Manajemen Stok</span>
+            <span>Kelola Stok</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
         </Link>
@@ -265,18 +263,18 @@ function DashboardOverviewContent() {
             </div>
             <h2 className="mt-4 font-display text-xl font-bold text-ink">
               {canSeeFinancialReports
-                ? "Laporan Penjualan, CSV & Log Sensitif"
-                : "Ringkasan Shift Harian"}
+                ? "Laporan Keuangan"
+                : "Ringkasan Penjualan Harian"}
             </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
               {canSeeFinancialReports
-                ? "Pantau omzet kios vs online, HPP, laba kotor, kerugian susut, laba bersih (Harian/Bulanan/Custom), export CSV, dan tab audit_logs."
-                : "Pantau rekap omzet dan berat telur terjual pada shift hari ini sesuai kewenangan Karyawan."}
+                ? "Pantau omzet, harga pokok, laba kotor, kerugian susut, laba bersih, unduh CSV, dan riwayat aktivitas."
+                : "Pantau rekap omzet dan berat telur terjual hari ini."}
             </p>
           </div>
           <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
             <span>
-              {canSeeFinancialReports ? "Buka Laporan & Audit" : "Buka Ringkasan Shift"}
+              {canSeeFinancialReports ? "Buka Laporan" : "Lihat Ringkasan"}
             </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </span>
@@ -292,33 +290,31 @@ function DashboardOverviewContent() {
                 <Users className="h-5 w-5" aria-hidden="true" />
               </div>
               <h2 className="mt-4 font-display text-xl font-bold text-ink">
-                Daftar User &amp; Hak Akses
+                Kelola Pengguna
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                Kelola status aktif/nonaktif dan role akun staff maupun pembeli.
-                Setiap perubahan tercatat otomatis ke audit log.
+                Atur peran dan status aktif akun staf maupun pembeli.
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-              <span>Buka Daftar User</span>
+              <span>Lihat Pengguna</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </Link>
         ) : (
           <div className="rounded-[20px] border border-border bg-surface p-6">
             <h2 className="font-display text-xl font-bold text-ink">
-              Batas Kewenangan Karyawan
+              Hak Akses Karyawan
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-ink-muted">
               <li>
-                Dapat menjalankan Kasir Kios, memproses pesanan &amp; COD
-                lapangan, melihat shift harian, serta mencatat stok masuk (+
-                HPP) dan telur pecah.
+                Dapat mengoperasikan kasir kios, memproses pesanan, melihat
+                ringkasan penjualan harian, serta mencatat stok masuk dan telur
+                susut.
               </li>
               <li>
-                Tidak dapat mengubah harga jual, melakukan Void transaksi,
-                melihat HPP/laba, opname stok manual, atau mengubah pengaturan
-                toko.
+                Pengaturan harga jual, pembatalan transaksi, laporan laba, stok
+                opname, dan pengaturan toko dikelola oleh Owner dan Admin.
               </li>
             </ul>
           </div>
@@ -334,15 +330,15 @@ function DashboardOverviewContent() {
                 <Settings className="h-5 w-5" aria-hidden="true" />
               </div>
               <h2 className="mt-4 font-display text-xl font-bold text-ink">
-                Pengaturan Toko, Ongkir &amp; Rekening/QRIS
+                Pengaturan Toko
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                Atur tarif ongkir standar, syarat gratis ongkir, nomor rekening
-                bank, gambar QRIS statis toko, serta identitas kontak WhatsApp.
+                Atur identitas kios, tarif ongkos kirim, nomor rekening bank,
+                dan gambar QRIS toko.
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
-              <span>Buka Pengaturan Toko</span>
+              <span>Buka Pengaturan</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </span>
           </Link>

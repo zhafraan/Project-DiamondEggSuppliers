@@ -72,8 +72,8 @@ export function OfflineBanner() {
           <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
           <p className="leading-snug">
             {!browserOnline
-              ? "Koneksi internet terputus. Data stok real-time dan penyimpanan akan disinkronkan kembali saat sinyal tersedia."
-              : "Sinkronisasi ke server Firebase terganggu. Periksa koneksi internet Anda sebelum menyimpan transaksi."}
+              ? "Koneksi internet terputus. Data akan disinkronkan kembali saat koneksi tersedia."
+              : "Koneksi ke server sedang terganggu. Periksa jaringan internet Anda sebelum menyimpan transaksi."}
           </p>
         </div>
       </div>
@@ -90,7 +90,7 @@ export function OfflineBanner() {
         <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-1.5 text-sm font-medium sm:px-6">
           <div className="flex items-center gap-2.5">
             <Wifi className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>Koneksi internet kembali terhubung. Sinkronisasi data aktif.</p>
+            <p>Koneksi internet kembali normal.</p>
           </div>
           <button
             type="button"

@@ -42,8 +42,13 @@ function getStatusPillClass(order: Order): string {
 }
 
 export default function CustomerHistoryPage() {
-  const { firebaseUser, profile, loading: authLoading, isConfigured } =
-    useAuth();
+  const {
+    firebaseUser,
+    profile,
+    loading: authLoading,
+    isConfigured,
+    isDemoMode,
+  } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(
     null,
@@ -51,17 +56,23 @@ export default function CustomerHistoryPage() {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const canUseBackend = isConfigured || isDemoMode;
+  const isAuthenticated = Boolean(profile && (firebaseUser || isDemoMode));
+  const customerUid = profile?.id ?? firebaseUser?.uid ?? "";
   const canAccessHistory = Boolean(
-    profile && profile.isActive && canPlaceOnlineOrder(profile.role),
+    isAuthenticated &&
+      profile &&
+      profile.isActive &&
+      canPlaceOnlineOrder(profile.role),
   );
 
   useEffect(() => {
-    if (!isConfigured || !firebaseUser || !canAccessHistory) {
+    if (!canUseBackend || !customerUid || !canAccessHistory) {
       return;
     }
 
     const unsubOrders = subscribeCustomerOrders(
-      firebaseUser.uid,
+      customerUid,
       50,
       (nextOrders) => {
         setOrders(nextOrders);
@@ -85,26 +96,28 @@ export default function CustomerHistoryPage() {
       unsubOrders();
       unsubSettings();
     };
-  }, [isConfigured, firebaseUser, canAccessHistory]);
+  }, [canUseBackend, customerUid, canAccessHistory]);
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas pb-24 text-ink md:pb-12">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="flex min-h-[44px] items-center gap-3">
+      <header className="sticky top-0 z-40 border-b border-border bg-surface shadow-[0_2px_12px_rgba(0,64,36,0.06)]">
+        <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-3 px-4 py-2.5 sm:gap-4 sm:px-6 sm:py-3.5">
+          <Link href="/" className="flex min-h-[44px] min-w-0 items-center gap-2.5 sm:gap-3">
             <Image
               src="/images/diamond-egg-mark.jpg"
               alt="Logo Diamond Egg Suppliers"
               width={40}
               height={40}
               priority
-              className="h-10 w-10 rounded-[8px] object-cover"
+              className="h-9 w-9 shrink-0 rounded-[8px] object-cover sm:h-10 sm:w-10"
             />
-            <div>
-              <p className="font-display text-base font-bold leading-tight text-primary">
+            <div className="min-w-0">
+              <p className="truncate font-display text-[15px] font-bold leading-tight text-primary sm:text-base">
                 Diamond Egg Suppliers
               </p>
-              <p className="text-xs text-ink-muted">Riwayat Pesanan &amp; Nota</p>
+              <p className="truncate text-[11px] text-ink-muted sm:text-xs">
+                Riwayat Pesanan
+              </p>
             </div>
           </Link>
 
@@ -119,11 +132,10 @@ export default function CustomerHistoryPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="font-display text-[28px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[32px]">
-              Riwayat Pesanan Anda
+              Riwayat Pesanan
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
-              Pantau status pesanan secara real-time dan unduh nota digital PDF
-              kapan saja.
+              Pantau status pesanan Anda dan unduh nota digital kapan saja.
             </p>
           </div>
           <Link
@@ -131,17 +143,26 @@ export default function CustomerHistoryPage() {
             className="inline-flex min-h-[44px] items-center gap-2 rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-            <span>Pesan Telur Lagi</span>
+            <span>Pesan Lagi</span>
           </Link>
         </div>
 
-        {!isConfigured && (
-          <div className="mt-6 rounded-[20px] border border-border bg-surface p-6 text-sm text-ink-muted">
-            Firebase Client belum dikonfigurasi pada file .env.
+        {!canUseBackend && (
+          <div className="mt-6 max-w-lg rounded-[20px] border border-border bg-surface p-6 text-sm text-ink-muted">
+            <p>
+              Silakan masuk melalui halaman Masuk untuk melihat riwayat pesanan
+              Anda.
+            </p>
+            <Link
+              href="/login"
+              className="mt-4 inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
+            >
+              Masuk
+            </Link>
           </div>
         )}
 
-        {isConfigured && authLoading && (
+        {canUseBackend && authLoading && (
           <div
             role="status"
             className="mt-6 rounded-[20px] border border-border bg-surface p-8 text-center text-sm text-ink-muted"
@@ -150,7 +171,7 @@ export default function CustomerHistoryPage() {
           </div>
         )}
 
-        {isConfigured && !authLoading && (!firebaseUser || !profile) && (
+        {canUseBackend && !authLoading && (!isAuthenticated || !profile) && (
           <div className="mt-6 max-w-lg rounded-[24px] border border-border bg-surface p-6 sm:p-8">
             <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-surface-subtle text-primary">
               <LogIn className="h-5 w-5" aria-hidden="true" />
@@ -159,47 +180,46 @@ export default function CustomerHistoryPage() {
               Masuk untuk Melihat Riwayat Pesanan
             </h2>
             <p className="mt-2 text-sm text-ink-muted">
-              Login dengan akun Google yang Anda gunakan saat checkout untuk
-              melihat daftar pesanan dan mengunduh nota PDF.
+              Masuk dengan akun Anda untuk melihat daftar pesanan dan mengunduh
+              nota digital.
             </p>
             <Link
               href="/login"
               className="mt-5 inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
             >
-              Masuk Pembeli (Google)
+              Masuk
             </Link>
           </div>
         )}
 
-        {isConfigured && !authLoading && firebaseUser && profile && !profile.isActive && (
+        {canUseBackend && !authLoading && isAuthenticated && profile && !profile.isActive && (
           <div className="mt-6 max-w-lg rounded-[24px] border border-danger/30 bg-surface p-6 sm:p-8">
             <div className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-red-50 text-danger">
               <Lock className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="mt-4 font-display text-xl font-bold text-ink">
-              Akun Sedang Nonaktif
+              Akun Nonaktif
             </h2>
             <p className="mt-2 text-sm text-ink-muted">
-              Akun Anda dinonaktifkan sementara oleh pengelola toko. Hubungi
-              admin toko untuk bantuan.
+              Akun Anda sedang tidak aktif. Silakan hubungi pengelola toko untuk
+              bantuan.
             </p>
           </div>
         )}
 
-        {isConfigured &&
+        {canUseBackend &&
           !authLoading &&
-          firebaseUser &&
+          isAuthenticated &&
           profile &&
           profile.isActive &&
           !canPlaceOnlineOrder(profile.role) && (
             <div className="mt-6 max-w-lg rounded-[24px] border border-border bg-surface p-6 sm:p-8">
               <h2 className="font-display text-xl font-bold text-ink">
-                Gunakan Antrean Pesanan untuk Akun Karyawan
+                Gunakan Menu Antrean Pesanan
               </h2>
               <p className="mt-2 text-sm text-ink-muted">
-                Sesuai kontrol internal toko, akun Karyawan memantau seluruh
-                pesanan dan nota melalui portal Antrean Pesanan &amp; Kartu
-                Kurir, bukan halaman riwayat pembeli.
+                Akun Karyawan memantau seluruh pesanan dan nota melalui halaman
+                Antrean Pesanan di dashboard.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link
@@ -212,20 +232,20 @@ export default function CustomerHistoryPage() {
                   href="/dashboard/kasir"
                   className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-ink hover:bg-surface-subtle"
                 >
-                  Menu Kasir Kios
+                  Kasir Kios
                 </Link>
               </div>
             </div>
           )}
 
-        {isConfigured && !authLoading && firebaseUser && canAccessHistory && (
+        {canUseBackend && !authLoading && isAuthenticated && canAccessHistory && (
           <div className="mt-6 space-y-4">
             {loadingOrders && (
               <div
                 role="status"
                 className="rounded-[20px] border border-border bg-surface p-8 text-center text-sm text-ink-muted"
               >
-                Memuat riwayat pesanan dari Firestore...
+                Memuat riwayat pesanan...
               </div>
             )}
 
@@ -244,17 +264,17 @@ export default function CustomerHistoryPage() {
                   <PackageOpen className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <h2 className="mt-4 font-display text-xl font-bold text-ink">
-                  Belum Ada Pesanan Online
+                  Belum Ada Pesanan
                 </h2>
                 <p className="mt-1.5 text-sm text-ink-muted">
-                  Pesanan yang Anda buat melalui aplikasi akan tampil di sini
-                  beserta tautan nota PDF.
+                  Pesanan yang Anda buat akan tampil di sini beserta tautan nota
+                  digitalnya.
                 </p>
                 <Link
                   href="/pesan"
                   className="mt-5 inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover"
                 >
-                  Buat Pesanan Pertama
+                  Buat Pesanan
                 </Link>
               </div>
             )}
@@ -330,7 +350,7 @@ export default function CustomerHistoryPage() {
                       <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
                         <div className="text-left sm:text-right">
                           <p className="text-xs text-ink-muted">
-                            Total {order.deliveryFee > 0 ? `(termasuk ongkir ${formatRupiah(order.deliveryFee)})` : ""}
+                            Total {order.deliveryFee > 0 ? `(termasuk ongkos kirim ${formatRupiah(order.deliveryFee)})` : ""}
                           </p>
                           <p className="font-display text-xl font-bold text-primary tabular-nums">
                             {formatRupiah(order.totalAmount)}
@@ -343,7 +363,7 @@ export default function CustomerHistoryPage() {
                             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[8px] border border-border bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-subtle"
                           >
                             <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
-                            <span>Nota &amp; PDF</span>
+                            <span>Lihat Nota</span>
                           </Link>
                         )}
                       </div>
