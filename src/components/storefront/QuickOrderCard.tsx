@@ -9,6 +9,7 @@ import {
   Store,
   Truck,
 } from "lucide-react";
+import { useAuth } from "@/components/providers/AuthProvider";
 import {
   POS_CRATE_PRESETS,
   POS_KG_PRESETS,
@@ -35,7 +36,9 @@ interface QuickOrderCardProps {
 }
 
 export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
-  const clientReady = initialClientReady || isFirebaseClientConfigured();
+  const { isDemoMode } = useAuth();
+  const clientReady =
+    initialClientReady || isFirebaseClientConfigured() || isDemoMode;
   const [product, setProduct] = useState<Product | null>(null);
   const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(
     null,
@@ -79,7 +82,7 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
       unsubProduct();
       unsubSettings();
     };
-  }, [clientReady]);
+  }, [clientReady, isDemoMode]);
 
   const crateWeightKg = product?.crateWeightKg ?? CRATE_WEIGHT_KG;
   const canBuyCrate = Boolean(product && product.stockInKg >= crateWeightKg);
@@ -197,19 +200,18 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
           <div>
             <h2 className="font-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-ink sm:text-[30px]">
-              Pesan Telur Ayam Negeri Sekarang
+              Kalkulator dan Pemesanan Cepat
             </h2>
             <p className="mt-1.5 text-sm text-ink-muted">
-              Pilih eceran per kg atau grosir per peti (1 peti = {crateWeightKg}{" "}
-              kg). Bisa checkout langsung di aplikasi atau Pesan Cepat via
-              WhatsApp tanpa login.
+              Hitung estimasi belanja eceran per kg atau grosir per peti (1 peti
+              = {crateWeightKg} kg), lalu pesan melalui aplikasi atau WhatsApp.
             </p>
           </div>
 
           {product && !loading && (
             <div className="rounded-[12px] bg-surface-subtle px-4 py-2.5 text-right">
               <p className="text-[11px] font-semibold text-primary">
-                Stok Tersedia Saat Ini
+                Stok Tersedia
               </p>
               <p className="font-display text-base font-bold text-ink tabular-nums">
                 {formatStockDisplay(product.stockInKg, product.crateWeightKg)}
@@ -220,7 +222,7 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
 
         {loading && (
           <div role="status" className="py-8 text-center text-sm text-ink-muted">
-            Memuat katalog dan harga real-time...
+            Memuat daftar harga...
           </div>
         )}
 
@@ -234,12 +236,16 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
         )}
 
         {!loading && !error && !product && (
-          <div className="mt-5 rounded-[14px] bg-canvas p-5 text-sm text-ink-muted">
-            Katalog akan aktif otomatis setelah dokumen{" "}
-            <code className="font-mono text-xs text-primary">
-              products/telur-ayam-negeri
-            </code>{" "}
-            dibuat di Firestore.
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[14px] bg-canvas p-5 text-sm text-ink-muted">
+            <p>
+              Kalkulator harga akan tampil setelah data stok tersedia.
+            </p>
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] shrink-0 items-center rounded-[8px] bg-primary px-4 text-xs font-semibold text-white transition-colors hover:bg-primary-hover"
+            >
+              Masuk
+            </Link>
           </div>
         )}
 
@@ -366,13 +372,13 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
                       }`}
                     >
                       <Truck className="h-4 w-4" aria-hidden="true" />
-                      <span>Antar Alamat</span>
+                      <span>Antar ke Alamat</span>
                     </button>
                   </div>
                   {deliveryMethod === "delivery" &&
                     (storeSettings?.freeDeliveryMinKg ?? 0) > 0 && (
                       <p className="mt-2 text-xs text-primary">
-                        Gratis ongkir otomatis untuk pembelian minimal{" "}
+                        Gratis ongkos kirim untuk pembelian minimal{" "}
                         {formatKgNumber(storeSettings?.freeDeliveryMinKg ?? 0)}{" "}
                         kg.
                       </p>
@@ -397,7 +403,7 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
             <div className="flex flex-col justify-between rounded-[20px] bg-canvas p-5 lg:col-span-5">
               <div>
                 <p className="text-xs font-semibold text-ink-muted">
-                  Estimasi Pembelian
+                  Ringkasan Estimasi
                 </p>
                 <dl className="mt-3 space-y-2 text-sm">
                   <div className="flex items-center justify-between gap-2">
@@ -407,18 +413,18 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-ink-muted">Subtotal Telur</dt>
+                    <dt className="text-ink-muted">Subtotal</dt>
                     <dd className="font-semibold text-ink tabular-nums">
                       {pricing ? formatRupiah(pricing.subtotal) : "-"}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-ink-muted">Estimasi Ongkir</dt>
+                    <dt className="text-ink-muted">Estimasi Ongkos Kirim</dt>
                     <dd className="font-semibold text-ink tabular-nums">
                       {deliveryMethod === "pickup"
-                        ? "Rp 0 (Ambil di Kios)"
+                        ? "Rp 0"
                         : estimatedDeliveryFee === 0
-                          ? "Gratis / Dikonfirmasi"
+                          ? "Gratis"
                           : formatRupiah(estimatedDeliveryFee)}
                     </dd>
                   </div>
@@ -442,7 +448,7 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[8px] bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors hover:bg-primary-hover"
                 >
                   <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                  <span>Checkout di Aplikasi (COD / Transfer)</span>
+                  <span>Pesan di Aplikasi</span>
                 </Link>
 
                 {quickWaUrl ? (
@@ -453,13 +459,13 @@ export function QuickOrderCard({ initialClientReady }: QuickOrderCardProps) {
                     className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[8px] bg-accent px-5 text-sm font-semibold text-deep-dark shadow-[var(--shadow-control)] transition-colors hover:bg-accent/90"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Pesan Cepat via WA (Tanpa Login)</span>
+                    <span>Pesan melalui WhatsApp</span>
                   </a>
                 ) : (
                   <p className="rounded-[10px] border border-border bg-surface px-3 py-2 text-center text-xs text-ink-muted">
                     {hasValidStoreWa
-                      ? "Pilih jumlah telur yang valid untuk membuka Pesan Cepat via WA."
-                      : "Nomor WhatsApp toko belum diatur di settings/store_config untuk jalur Pesan Cepat via WA."}
+                      ? "Pilih jumlah yang sesuai untuk memesan melalui WhatsApp."
+                      : "Layanan pemesanan WhatsApp belum tersedia."}
                   </p>
                 )}
               </div>

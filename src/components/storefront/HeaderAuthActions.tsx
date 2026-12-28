@@ -12,7 +12,7 @@ export function HeaderAuthActions() {
     return (
       <nav aria-label="Navigasi utama" className="hidden items-center gap-3 md:flex">
         <span className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-4 text-xs font-medium text-ink-muted">
-          Memeriksa sesi...
+          Memuat...
         </span>
       </nav>
     );
@@ -27,7 +27,7 @@ export function HeaderAuthActions() {
             href="/dashboard/kasir"
             className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
           >
-            Kasir Kios
+            Kasir
           </Link>
           <Link
             href="/dashboard/pesanan"
@@ -55,19 +55,19 @@ export function HeaderAuthActions() {
             href="/pesan"
             className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
           >
-            Pesan Online
+            Pesan
           </Link>
           <Link
             href="/riwayat"
             className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
           >
-            Riwayat &amp; Nota
+            Riwayat
           </Link>
           <Link
             href="/login"
             className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-primary-hover"
           >
-            {profile.phoneCompleted ? profile.name || "Akun Pembeli" : "Lengkapi Profil"}
+            {profile.phoneCompleted ? profile.name || "Akun Saya" : "Lengkapi Profil"}
           </Link>
         </nav>
       </div>
@@ -77,22 +77,16 @@ export function HeaderAuthActions() {
   return (
     <nav aria-label="Navigasi utama" className="hidden items-center gap-2.5 md:flex">
       <Link
-        href="/pesan"
-        className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
-      >
-        Pesan Online
-      </Link>
-      <Link
-        href="/staff/login"
-        className="inline-flex min-h-[44px] items-center rounded-[8px] border border-border bg-surface px-3.5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
-      >
-        Login Staff
-      </Link>
-      <Link
         href="/login"
-        className="inline-flex min-h-[44px] items-center rounded-[8px] bg-primary px-4 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-primary-hover"
+        className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-surface px-5 text-sm font-semibold text-ink shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-surface-subtle"
       >
-        Masuk Pembeli
+        Masuk
+      </Link>
+      <Link
+        href="/pesan"
+        className="inline-flex min-h-[44px] items-center rounded-full bg-primary px-5 text-sm font-semibold text-white shadow-[var(--shadow-control)] transition-colors duration-150 hover:bg-primary-hover"
+      >
+        Pesan Telur
       </Link>
     </nav>
   );

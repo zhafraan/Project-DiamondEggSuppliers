@@ -26,9 +26,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Diamond Egg Suppliers | Stok Real-Time & Pemesanan Online",
+  title: "Diamond Egg Suppliers | Agen Telur Ayam Negeri Segar",
   description:
-    "Sistem penjualan telur ayam negeri real-time (eceran per kg dan grosir per peti 10 kg), kasir kios, nota digital PDF, dan laporan toko.",
+    "Agen telur ayam negeri segar langsung dari peternakan sendiri yang melayani pembelian eceran per kilogram dan grosir per peti (10 kg), siap diantar ke toko atau alamat Anda.",
   icons: {
     icon: "/images/diamond-egg-mark.jpg",
   },

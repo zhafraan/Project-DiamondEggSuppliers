@@ -1,9 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { formatIndonesianDateTime } from "@/lib/domain/date";
 import { formatRupiah } from "@/lib/domain/pricing";
-import { formatStockDisplay, isLowStock } from "@/lib/domain/stock";
+import {
+  MIN_KG_PURCHASE,
+  formatStockDisplay,
+  isLowStock,
+} from "@/lib/domain/stock";
 import { isFirebaseClientConfigured } from "@/lib/firebase/client";
 import { subscribeMainProduct } from "@/lib/firebase/stock-service";
 import type { Product } from "@/types/domain";
@@ -13,7 +19,9 @@ interface LiveSystemPanelProps {
 }
 
 export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
-  const clientReady = initialClientReady || isFirebaseClientConfigured();
+  const { isDemoMode } = useAuth();
+  const clientReady =
+    initialClientReady || isFirebaseClientConfigured() || isDemoMode;
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState<boolean>(clientReady);
   const [error, setError] = useState<string | null>(null);
@@ -38,54 +46,51 @@ export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
     return () => {
       unsubscribe();
     };
-  }, [clientReady]);
+  }, [clientReady, isDemoMode]);
 
   if (!clientReady) {
     return (
       <div className="rounded-[24px] bg-deep-dark p-6 text-canvas sm:p-8 lg:col-span-5">
         <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-white">
-          Status Sistem Saat Ini
+          Informasi Layanan Kios
         </h2>
         <p className="mt-1 text-sm text-ink-dark-muted">
-          Pembacaan langsung konfigurasi proyek
+          Telur Ayam Negeri Segar
         </p>
 
         <dl className="mt-6 divide-y divide-white/12">
           <div className="py-4 first:pt-0">
             <dt className="text-xs font-medium text-ink-dark-muted">
-              Firebase Client SDK
+              Pilihan Satuan
             </dt>
-            <dd className="mt-2">
-              <span className="inline-flex items-center rounded-full bg-warning-wash px-3 py-1 font-mono text-xs font-medium text-warning">
-                MENUNGGU .env
-              </span>
+            <dd className="mt-1.5 font-display text-base font-bold text-white">
+              Eceran (Kg) dan Grosir (Peti 10 Kg)
             </dd>
-            <p className="mt-2 text-xs leading-relaxed text-ink-dark-muted">
-              Isi variabel NEXT_PUBLIC_FIREBASE_* di .env untuk mengaktifkan
-              stok live dan login Google/Staff.
+            <p className="mt-1 text-xs leading-relaxed text-ink-dark-muted">
+              Pembelian eceran dimulai dari 1 kg dan grosir dengan standar
+              1 peti berisi 10 kg.
             </p>
           </div>
 
           <div className="py-4">
             <dt className="text-xs font-medium text-ink-dark-muted">
-              Arsitektur
+              Pengambilan dan Pengantaran
             </dt>
-            <dd className="mt-1.5 font-mono text-sm font-medium text-surface-subtle">
-              FULL CLIENT SDK (SPARK GRATIS)
+            <dd className="mt-1.5 text-sm font-semibold text-surface-subtle">
+              Ambil di Kios atau Antar ke Alamat
             </dd>
-            <p className="mt-1.5 text-xs leading-relaxed text-ink-dark-muted">
-              Transaksi stok atomik dan proteksi role berjalan via Client SDK
-              dan Firestore Rules.
+            <p className="mt-1 text-xs leading-relaxed text-ink-dark-muted">
+              Mendukung pembayaran tunai, COD, transfer bank, dan QRIS toko.
             </p>
           </div>
 
           <div className="pt-4">
-            <dt className="text-xs font-medium text-ink-dark-muted">
-              Konversi &amp; Perangkat
-            </dt>
-            <dd className="mt-1.5 font-mono text-xs font-medium text-white">
-              1 PETI = 10 KG · MOBILE, TABLET, DESKTOP
-            </dd>
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] bg-accent px-4 text-sm font-semibold text-deep-dark transition-colors hover:bg-accent/90"
+            >
+              Masuk untuk Melihat Stok
+            </Link>
           </div>
         </dl>
       </div>
@@ -103,14 +108,12 @@ export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-bold tracking-[-0.01em] text-white">
-            Stok Real-Time Kios
+            Stok Kios Terkini
           </h2>
-          <p className="mt-1 text-sm text-ink-dark-muted">
-            Telur Ayam Negeri (sinkron langsung Firestore)
-          </p>
+          <p className="mt-1 text-sm text-ink-dark-muted">Telur Ayam Negeri</p>
         </div>
-        <span className="inline-flex shrink-0 items-center rounded-full bg-surface-subtle px-2.5 py-1 font-mono text-[11px] font-semibold text-primary">
-          LIVE
+        <span className="inline-flex shrink-0 items-center rounded-full bg-surface-subtle px-2.5 py-1 text-xs font-semibold text-primary">
+          Aktif
         </span>
       </div>
 
@@ -119,7 +122,7 @@ export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
           <div className="h-7 w-48 animate-pulse rounded-[8px] bg-white/12" />
           <div className="h-4 w-full animate-pulse rounded-[8px] bg-white/10" />
           <p className="text-xs text-ink-dark-muted">
-            Memuat data stok real-time dari Firestore...
+            Memuat informasi stok...
           </p>
         </div>
       )}
@@ -130,7 +133,7 @@ export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
           className="mt-6 rounded-[16px] border border-accent/50 bg-warning-wash p-4 text-warning"
         >
           <p className="text-sm font-semibold">
-            Tidak dapat membaca stok real-time
+            Informasi stok belum dapat dimuat
           </p>
           <p className="mt-1 text-xs leading-relaxed">{error}</p>
         </div>
@@ -139,16 +142,18 @@ export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
       {!loading && !error && !product && (
         <div className="mt-6 rounded-[16px] border border-white/15 bg-white/5 p-4">
           <p className="text-sm font-semibold text-white">
-            Dokumen produk belum dibuat di Firestore
+            Informasi stok sedang diperbarui
           </p>
           <p className="mt-1 text-xs leading-relaxed text-ink-dark-muted">
-            Buat dokumen{" "}
-            <code className="font-mono text-surface-subtle">
-              products/telur-ayam-negeri
-            </code>{" "}
-            di Firebase Console sesuai SETUP_FIREBASE.md untuk menampilkan stok
-            dan harga asli di sini.
+            Silakan masuk untuk melihat ketersediaan stok terkini dan melakukan
+            pemesanan.
           </p>
+          <Link
+            href="/login"
+            className="mt-3.5 inline-flex min-h-[44px] items-center rounded-[8px] bg-accent px-4 text-xs font-semibold text-deep-dark transition-colors hover:bg-accent/90"
+          >
+            Masuk
+          </Link>
         </div>
       )}
 
@@ -156,7 +161,7 @@ export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
         <dl className="mt-6 divide-y divide-white/12">
           <div className="pb-4">
             <dt className="text-xs font-medium text-ink-dark-muted">
-              Ketersediaan Stok Saat Ini
+              Stok Tersedia
             </dt>
             <dd className="mt-1.5 font-display text-2xl font-bold text-white tabular-nums">
               {formatStockDisplay(product.stockInKg, product.crateWeightKg)}
@@ -175,7 +180,7 @@ export function LiveSystemPanel({ initialClientReady }: LiveSystemPanelProps) {
                   Tersedia
                 </span>
               )}
-              {!canBuyCrate && product.stockInKg >= 0.5 && (
+              {!canBuyCrate && product.stockInKg >= MIN_KG_PURCHASE && (
                 <span className="inline-flex rounded-full bg-accent px-2.5 py-0.5 text-xs font-semibold text-deep-dark">
                   Hanya Eceran Kg
                 </span>
